@@ -1,38 +1,23 @@
 import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { cookies } from "next/headers";
-import { createHmac } from "crypto";
 import dbConnect from "@/lib/mongodb";
 import User from "@/models/User";
 import Session from "@/models/Session";
 import Notification from "@/models/Notifications";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+import speakeasy from "speakeasy";
 import { z } from "zod";
 import { checkRateLimit } from "@/lib/rateLimit";
 import { createAuditLog } from "@/lib/audit";
+import { getJwtAccessSecret, getJwtRefreshSecret } from "@/lib/auth";
+import { generateHashTimeOTP } from "@/lib/otp";
 import {
     backfillMissingCustomerIds,
     isCustomerId,
     normalizeCustomerId,
 } from "@/lib/customerId";
-
-const SERVER_SECRET = process.env.OTP_SECRET || "my-otp-secret";
-
-export function generateHashTimeOTP(
-    bcryptHash: string,
-    windowOffset: number = 0,
-): string {
-    const timeWindow = Math.floor(Date.now() / 60000) + windowOffset;
-    const dataToHash = `${bcryptHash}:${timeWindow}`;
-    const hmac = createHmac("sha256", SERVER_SECRET)
-        .update(dataToHash)
-        .digest("hex");
-    const numericValue = parseInt(hmac.substring(0, 8), 16);
-    const otp = numericValue % 1000000;
-
-    return otp.toString().padStart(6, "0");
-}
 
 const LoginSchema = z.object({
     process: z.enum(["generateotp", "verifyotp"]),
@@ -133,9 +118,8 @@ export async function POST(req: Request) {
 
         if (requestprocess === "verifyotp") {
             if (user.isTwoFactorEnabled) {
-                const speakeasy = require("speakeasy");
                 const isValid = speakeasy.totp.verify({
-                    secret: user.twoFactorSecret,
+                    secret: user.twoFactorSecret || "",
                     encoding: "base32",
                     token: otp || "",
                     window: 1,
@@ -163,13 +147,13 @@ export async function POST(req: Request) {
 
             const accessToken = jwt.sign(
                 { userId: user._id, role: user.role },
-                process.env.JWT_ACCESS_SECRET!,
+                getJwtAccessSecret(),
                 { expiresIn: "15m" },
             );
 
             const refreshToken = jwt.sign(
                 { userId: user._id },
-                process.env.JWT_REFRESH_SECRET!,
+                getJwtRefreshSecret(),
                 { expiresIn: "7d" },
             );
 
@@ -216,21 +200,21 @@ export async function POST(req: Request) {
             };
 
             await createAuditLog({
-                userId: user._id,
+                userId: String(user._id),
                 userRole: user.role,
                 actionType: "AUTH_LOGIN",
                 category: "Security",
                 severity: "Low",
                 resource: "Auth",
-                resourceId: user._id,
+                resourceId: String(user._id),
                 description: `Successful login for user ${user.email}`,
                 currentStatus: "Success",
                 payload: {
-                    newState: JSON.stringify({
+                    newState: {
                         email: user.email,
                         role: user.role,
                         lastLogin: new Date().toISOString(),
-                    }),
+                    },
                 },
             });
 

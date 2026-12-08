@@ -4,7 +4,20 @@ import User from "@/models/User";
 import bcrypt from "bcryptjs";
 import { backfillMissingCustomerIds } from "@/lib/customerId";
 import { headers } from "next/headers";
+import { z } from "zod";
 import { checkRateLimit } from "@/lib/rateLimit";
+
+const SignupSchema = z.object({
+    name: z.string().trim().min(1, "Name is required").max(100),
+    email: z.string().trim().email("Valid email is required").toLowerCase(),
+    password: z
+        .string()
+        .min(8, "Password must be at least 8 characters")
+        .regex(
+            /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[^A-Za-z0-9]).{8,}$/,
+            "Password must include uppercase, lowercase, number, and special character.",
+        ),
+});
 
 export async function POST(req: Request) {
     try {
@@ -25,17 +38,17 @@ export async function POST(req: Request) {
 
         await dbConnect();
         await backfillMissingCustomerIds();
-        const body = await req.json();
-        const { name, email, password } = body;
-
-        if (!name || !email || !password) {
+        const rawBody = await req.json();
+        const parseResult = SignupSchema.safeParse(rawBody);
+        if (!parseResult.success) {
             return NextResponse.json(
-                { message: "Missing required fields." },
+                { message: parseResult.error.issues[0].message },
                 { status: 400 },
             );
         }
+        const { name, email, password } = parseResult.data;
 
-        const existingUser = await User.findOne({ email: email.toLowerCase() });
+        const existingUser = await User.findOne({ email });
         if (existingUser) {
             return NextResponse.json(
                 { message: "An account with this email already exists." },

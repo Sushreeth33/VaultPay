@@ -4,6 +4,7 @@ import dbConnect from "@/lib/mongodb";
 import Session from "@/models/Session";
 import User from "@/models/User";
 import jwt from "jsonwebtoken";
+import { getJwtAccessSecret, getJwtRefreshSecret } from "@/lib/auth";
 import {
     backfillMissingCustomerIds,
     ensureUserHasValidCustomerId,
@@ -23,7 +24,7 @@ export async function POST() {
 
         let decoded: any;
         try {
-            decoded = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET!);
+            decoded = jwt.verify(refreshToken, getJwtRefreshSecret());
         } catch (err) {
             return NextResponse.json(
                 { message: "Invalid or expired refresh token." },
@@ -59,7 +60,7 @@ export async function POST() {
 
         const newAccessToken = jwt.sign(
             { userId: user._id, role: user.role },
-            process.env.JWT_ACCESS_SECRET!,
+            getJwtAccessSecret(),
             { expiresIn: "15m" },
         );
 

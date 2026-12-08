@@ -54,8 +54,6 @@ export async function POST(req: NextRequest) {
         return NextResponse.json(
             {
                 error: "Internal Server Error",
-                details: err.message,
-                stack: err.stack,
             },
             { status: 500 },
         );

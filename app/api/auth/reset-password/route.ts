@@ -9,7 +9,7 @@ import {
     backfillMissingCustomerIds,
     normalizeCustomerId,
 } from "@/lib/customerId";
-import { generateHashTimeOTP } from "@/app/api/auth/login/route";
+import { generateHashTimeOTP } from "@/lib/otp";
 import { headers } from "next/headers";
 import { checkRateLimit } from "@/lib/rateLimit";
 
@@ -149,21 +149,21 @@ export async function POST(req: Request) {
         await user.save();
 
         await createAuditLog({
-            userId: user._id,
+            userId: String(user._id),
             userRole: user.role,
             actionType: "AUTH_PASSWORD_RESET",
             category: "Security",
             severity: "Medium",
             resource: "Auth",
-            resourceId: user._id,
+            resourceId: String(user._id),
             description: `Password reset completed for user ${user.email}`,
             currentStatus: "Success",
             payload: {
-                newState: JSON.stringify({
+                newState: {
                     email: user.email,
                     customerId: user.customerId,
                     passwordResetAt: new Date().toISOString(),
-                }),
+                },
             },
         });
 

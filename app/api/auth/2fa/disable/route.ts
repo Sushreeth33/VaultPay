@@ -33,7 +33,7 @@ export async function POST(req: NextRequest) {
     } catch (err: any) {
         console.error("2FA Disable Error:", err);
         return NextResponse.json(
-            { error: "Internal Server Error", details: err.message },
+            { error: "Internal Server Error" },
             { status: 500 },
         );
     }
