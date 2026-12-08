@@ -186,7 +186,7 @@ const LoanPaymentSchema = new Schema<ILoanPayment>(
     },
 );
 
-LoanPaymentSchema.pre("save", function (next) {
+LoanPaymentSchema.pre("save", async function () {
     if (this.isModified("currentStatus")) {
         this.statusHistory.push({
             state: this.currentStatus,

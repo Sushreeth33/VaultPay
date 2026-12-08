@@ -66,7 +66,7 @@ const NotificationSchema = new Schema<INotification>(
     },
 );
 
-NotificationSchema.pre("save", function (next) {
+NotificationSchema.pre("save", async function () {
     if (this.isModified("isRead") && this.isRead === true) {
         this.readAt = new Date();
     }

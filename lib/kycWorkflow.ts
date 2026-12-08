@@ -50,10 +50,10 @@ export function pickLatestDocumentsByType(documents: KycLike[]) {
         }
 
         const existingUpdatedAt = new Date(
-            existing.updatedAt || existing.createdAt,
+            existing.updatedAt || existing.createdAt || 0,
         ).getTime();
         const nextUpdatedAt = new Date(
-            document.updatedAt || document.createdAt,
+            document.updatedAt || document.createdAt || 0,
         ).getTime();
         if (nextUpdatedAt > existingUpdatedAt) {
             latestByType.set(document.documentType, document);
@@ -61,7 +61,7 @@ export function pickLatestDocumentsByType(documents: KycLike[]) {
     }
 
     return REQUIRED_DOCUMENT_TYPES.map((type) => latestByType.get(type)).filter(
-        Boolean,
+        (doc): doc is KycLike => Boolean(doc),
     );
 }
 

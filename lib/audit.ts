@@ -29,6 +29,7 @@ export type AuditLogOptions = {
         | "CARD_ISSUED"
         | "CARD_REJECTED"
         | "CARD_STATUS_CHANGED"
+        | "CARD_PIN_CHANGED"
         | "CARD_DELETED"
         | "CARD_EXPENSE"
         | "CARD_REPAYMENT"
