@@ -1,13 +1,5 @@
 import mongoose from "mongoose";
 
-const MONGODB_URI = process.env.MONGODB_URI!;
-
-if (!MONGODB_URI) {
-    throw new Error(
-        "Please define the MONGODB_URI environment variable inside .env.local",
-    );
-}
-
 declare global {
     var mongoose: {
         conn: typeof import("mongoose") | null;
@@ -22,6 +14,13 @@ if (!cached) {
 }
 
 async function dbConnect() {
+    const mongoUri = process.env.MONGODB_URI?.trim();
+    if (!mongoUri) {
+        throw new Error(
+            "Please define the MONGODB_URI environment variable inside .env.local",
+        );
+    }
+
     if (cached.conn) {
         return cached.conn;
     }
@@ -35,7 +34,7 @@ async function dbConnect() {
         };
 
         cached.promise = mongoose
-            .connect(MONGODB_URI, opts)
+            .connect(mongoUri, opts)
             .then((mongooseInstance) => {
                 return mongooseInstance;
             });
