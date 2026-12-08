@@ -2,24 +2,8 @@ import { NextResponse } from "next/server";
 import dbConnect from "@/lib/mongodb";
 import Notification from "@/models/Notifications";
 import { headers } from "next/headers";
-import jwt from "jsonwebtoken";
+import { verifyAuth } from "@/lib/auth";
 import { checkRateLimit } from "@/lib/rateLimit";
-
-const getUserAuth = async (request: Request) => {
-    try {
-        const authHeader = request.headers.get("Authorization");
-        if (!authHeader || !authHeader.startsWith("Bearer ")) return null;
-
-        const token = authHeader.split(" ")[1];
-        const decoded = jwt.verify(token, process.env.JWT_ACCESS_SECRET!) as {
-            userId: string;
-            role: string;
-        };
-        return decoded;
-    } catch {
-        return null;
-    }
-};
 
 export async function GET(request: Request) {
     try {
@@ -34,7 +18,7 @@ export async function GET(request: Request) {
                 { status: 429 },
             );
         }
-        const user = await getUserAuth(request);
+        const user = verifyAuth(reqHeaders);
         if (!user)
             return NextResponse.json(
                 { message: "Unauthorized" },
@@ -48,8 +32,12 @@ export async function GET(request: Request) {
             .limit(50);
 
         return NextResponse.json({ notifications }, { status: 200 });
-    } catch (error: any) {
-        return NextResponse.json({ message: error.message }, { status: 500 });
+    } catch (error: unknown) {
+        console.error("Notifications Error:", error);
+        return NextResponse.json(
+            { message: "Internal server error." },
+            { status: 500 },
+        );
     }
 }
 
@@ -66,7 +54,7 @@ export async function PATCH(request: Request) {
                 { status: 429 },
             );
         }
-        const user = await getUserAuth(request);
+        const user = verifyAuth(reqHeaders);
         if (!user)
             return NextResponse.json(
                 { message: "Unauthorized" },
@@ -110,7 +98,11 @@ export async function PATCH(request: Request) {
             { message: "Marked as read.", notification: notif },
             { status: 200 },
         );
-    } catch (error: any) {
-        return NextResponse.json({ message: error.message }, { status: 500 });
+    } catch (error: unknown) {
+        console.error("Notifications Error:", error);
+        return NextResponse.json(
+            { message: "Internal server error." },
+            { status: 500 },
+        );
     }
 }

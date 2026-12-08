@@ -39,9 +39,11 @@ export async function GET(req: NextRequest) {
             );
         }
 
-        const sessions = await Session.find({ userId: user._id }).sort({
-            last_seen: -1,
-        });
+        const sessions = await Session.find({ userId: user._id })
+            .select("-refreshToken")
+            .sort({
+                last_seen: -1,
+            });
 
         return NextResponse.json({ user, sessions }, { status: 200 });
     } catch (error: any) {

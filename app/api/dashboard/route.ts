@@ -139,7 +139,12 @@ export async function GET() {
             0,
         );
         const nextEmiDue = formattedLoans
-            .filter((l) => l.nextPaymentDate)
+            .filter(
+                (
+                    l,
+                ): l is typeof l & { nextPaymentDate: string | Date } =>
+                    Boolean(l.nextPaymentDate),
+            )
             .sort(
                 (a, b) =>
                     new Date(a.nextPaymentDate).getTime() -
@@ -173,7 +178,7 @@ export async function GET() {
     } catch (error: unknown) {
         console.error("Dashboard API Error:", error);
         return NextResponse.json(
-            { message: getErrorMessage(error, "Internal server error.") },
+            { message: "Internal server error." },
             { status: 500 },
         );
     }
