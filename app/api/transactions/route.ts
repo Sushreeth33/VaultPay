@@ -39,24 +39,42 @@ export async function POST(req: Request) {
         return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
 
     await dbConnect();
+
+    let rawBody: unknown;
+    try {
+        rawBody = await req.json();
+    } catch {
+        return NextResponse.json(
+            { message: "Invalid JSON request body." },
+            { status: 400 },
+        );
+    }
+
+    const parseResult = TransferSchema.safeParse(rawBody);
+    if (!parseResult.success) {
+        return NextResponse.json(
+            { message: parseResult.error.issues[0].message },
+            { status: 400 },
+        );
+    }
+    const {
+        fromAccountId,
+        toAccountNumber,
+        amount: transferAmount,
+        memo,
+    } = parseResult.data;
+
+    if (!mongoose.Types.ObjectId.isValid(fromAccountId)) {
+        return NextResponse.json(
+            { message: "Invalid source account ID." },
+            { status: 400 },
+        );
+    }
+
     const session = await mongoose.startSession();
     session.startTransaction();
 
     try {
-        const rawBody = await req.json();
-        const parseResult = TransferSchema.safeParse(rawBody);
-        if (!parseResult.success) {
-            return NextResponse.json(
-                { message: parseResult.error.issues[0].message },
-                { status: 400 },
-            );
-        }
-        const {
-            fromAccountId,
-            toAccountNumber,
-            amount: transferAmount,
-            memo,
-        } = parseResult.data;
 
         const senderAccount = await Account.findOne({
             _id: fromAccountId,
@@ -78,6 +96,16 @@ export async function POST(req: Request) {
         if (!receiverAccount)
             throw new Error("Receiver account not found or inactive.");
 
+        if (senderAccount._id.equals(receiverAccount._id)) {
+            throw new Error("Cannot transfer to the same account.");
+        }
+
+        if (senderAccount.currency !== receiverAccount.currency) {
+            throw new Error(
+                "Currency mismatch between sender and receiver accounts.",
+            );
+        }
+
         const referenceId = `TXN-${crypto.randomBytes(8).toString("hex").toUpperCase()}`;
 
         const newTransaction = await Transaction.create(
@@ -93,11 +121,22 @@ export async function POST(req: Request) {
             { session },
         );
 
-        const updatedSender = await Account.findByIdAndUpdate(
-            senderAccount._id,
+        const updatedSender = await Account.findOneAndUpdate(
+            {
+                _id: senderAccount._id,
+                balance: {
+                    $gte: mongoose.Types.Decimal128.fromString(
+                        transferAmount.toFixed(2),
+                    ),
+                },
+            },
             { $inc: { balance: -transferAmount } },
             { new: true, session },
         );
+
+        if (!updatedSender) {
+            throw new Error("Insufficient funds.");
+        }
 
         await Ledger.create(
             [
@@ -147,15 +186,15 @@ export async function POST(req: Request) {
             category: "Financial",
             severity: "Medium",
             resource: "Transaction",
-            resourceId: newTransaction[0]._id,
-            description: `Sent ₹${transferAmount} to ${toAccountNumber}`,
+            resourceId: String(newTransaction[0]._id),
+            description: `Sent ${senderAccount.currency} ${transferAmount} to ${toAccountNumber}`,
             currentStatus: "Success",
             payload: {
-                newState: JSON.stringify({
+                newState: {
                     referenceId: newTransaction[0].referenceId,
                     amount: transferAmount,
                     currency: senderAccount.currency,
-                }),
+                },
             },
         });
 
@@ -168,7 +207,9 @@ export async function POST(req: Request) {
             { status: 200 },
         );
     } catch (error: any) {
-        await session.abortTransaction();
+        if (session.inTransaction()) {
+            await session.abortTransaction();
+        }
 
         await createAuditLog({
             userId: decoded.userId,
@@ -177,10 +218,10 @@ export async function POST(req: Request) {
             category: "Financial",
             severity: "High",
             resource: "Transaction",
-            description: `Failed transaction to ${error.message}`,
+            description: `Failed transaction: ${error.message}`,
             currentStatus: "Failure",
             payload: {
-                previousState: JSON.stringify({ amount: error.message }),
+                previousState: { reason: error.message },
             },
         });
 

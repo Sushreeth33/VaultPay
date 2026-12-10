@@ -3,6 +3,21 @@ import { headers } from "next/headers";
 import dbConnect from "@/lib/mongodb";
 import Beneficiary from "@/models/Beneficiary";
 import { verifyAuth } from "@/lib/auth";
+import { z } from "zod";
+
+const CreateBeneficiarySchema = z.object({
+    nickName: z.string().trim().min(1, "Nickname is required").max(80),
+    accountNumber: z
+        .string()
+        .trim()
+        .min(1, "Account number is required")
+        .max(30),
+    accountName: z
+        .string()
+        .trim()
+        .min(1, "Account name is required")
+        .max(100),
+});
 
 export async function GET() {
     try {
@@ -37,14 +52,15 @@ export async function POST(req: Request) {
             );
 
         await dbConnect();
-        const { nickName, accountNumber, accountName } = await req.json();
-
-        if (!nickName || !accountNumber || !accountName) {
+        const rawBody = await req.json();
+        const parseResult = CreateBeneficiarySchema.safeParse(rawBody);
+        if (!parseResult.success) {
             return NextResponse.json(
-                { message: "Missing required fields." },
+                { message: parseResult.error.issues[0].message },
                 { status: 400 },
             );
         }
+        const { nickName, accountNumber, accountName } = parseResult.data;
 
         const existing = await Beneficiary.findOne({
             userId: decoded.userId,

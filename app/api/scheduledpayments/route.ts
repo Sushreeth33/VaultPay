@@ -2,25 +2,22 @@ import { NextResponse } from "next/server";
 import dbConnect from "@/lib/mongodb";
 import ScheduledPayment from "@/models/ScheduledPayments";
 import Account from "@/models/Accounts";
-import jwt from "jsonwebtoken";
 import { headers } from "next/headers";
+import { z } from "zod";
+import { verifyAuth } from "@/lib/auth";
 import { checkRateLimit } from "@/lib/rateLimit";
 
-const getUserAuth = async (request: Request) => {
-    try {
-        const authHeader = request.headers.get("Authorization");
-        if (!authHeader || !authHeader.startsWith("Bearer ")) return null;
-
-        const token = authHeader.split(" ")[1];
-        const decoded = jwt.verify(token, process.env.JWT_ACCESS_SECRET!) as {
-            userId: string;
-            role: string;
-        };
-        return decoded;
-    } catch {
-        return null;
-    }
-};
+const CreateScheduleSchema = z.object({
+    fromAccountId: z.string().min(1, "Source account is required"),
+    toAccountNumber: z.string().trim().min(1, "Recipient account number is required"),
+    amount: z
+        .number({ message: "Amount must be a number" })
+        .positive("Amount must be greater than zero")
+        .max(10_000_000, "Amount exceeds limit"),
+    memo: z.string().max(200).optional(),
+    frequency: z.enum(["Once", "Daily", "Weekly", "Monthly", "Quarterly", "Yearly"]),
+    startDate: z.string().min(1, "Start date is required"),
+});
 
 const calculateNextRunDate = (startDate: Date, frequency: string): Date => {
     const d = new Date(startDate);
@@ -48,7 +45,7 @@ export async function GET(request: Request) {
                 { status: 429 },
             );
         }
-        const user = await getUserAuth(request);
+        const user = verifyAuth(reqHeaders);
         if (!user)
             return NextResponse.json(
                 { message: "Unauthorized" },
@@ -62,8 +59,12 @@ export async function GET(request: Request) {
             .sort({ nextRunDate: 1 });
 
         return NextResponse.json({ schedules }, { status: 200 });
-    } catch (error: any) {
-        return NextResponse.json({ message: error.message }, { status: 500 });
+    } catch (error: unknown) {
+        console.error("ScheduledPayments Error:", error);
+        return NextResponse.json(
+            { message: "Internal server error." },
+            { status: 500 },
+        );
     }
 }
 
@@ -80,7 +81,7 @@ export async function POST(request: Request) {
                 { status: 429 },
             );
         }
-        const user = await getUserAuth(request);
+        const user = verifyAuth(reqHeaders);
         if (!user)
             return NextResponse.json(
                 { message: "Unauthorized" },
@@ -89,7 +90,15 @@ export async function POST(request: Request) {
 
         await dbConnect();
 
-        const body = await request.json();
+        const rawBody = await request.json();
+        const parseResult = CreateScheduleSchema.safeParse(rawBody);
+        if (!parseResult.success) {
+            return NextResponse.json(
+                { message: parseResult.error.issues[0].message },
+                { status: 400 },
+            );
+        }
+
         const {
             fromAccountId,
             toAccountNumber,
@@ -97,7 +106,7 @@ export async function POST(request: Request) {
             memo,
             frequency,
             startDate,
-        } = body;
+        } = parseResult.data;
 
         const sourceAccount = await Account.findOne({
             _id: fromAccountId,
@@ -112,6 +121,7 @@ export async function POST(request: Request) {
 
         const targetAccount = await Account.findOne({
             accountNumber: toAccountNumber,
+            currentStatus: "Active",
         });
         if (!targetAccount)
             return NextResponse.json(
@@ -119,7 +129,20 @@ export async function POST(request: Request) {
                 { status: 404 },
             );
 
+        if (sourceAccount.currency !== targetAccount.currency) {
+            return NextResponse.json(
+                { message: "Currency mismatch between source and recipient accounts." },
+                { status: 400 },
+            );
+        }
+
         const sDate = new Date(startDate);
+        if (isNaN(sDate.getTime())) {
+            return NextResponse.json(
+                { message: "Invalid start date." },
+                { status: 400 },
+            );
+        }
         const nextDate = calculateNextRunDate(sDate, frequency);
 
         const newSchedule = new ScheduledPayment({
@@ -147,8 +170,12 @@ export async function POST(request: Request) {
             },
             { status: 201 },
         );
-    } catch (error: any) {
-        return NextResponse.json({ message: error.message }, { status: 500 });
+    } catch (error: unknown) {
+        console.error("ScheduledPayments Error:", error);
+        return NextResponse.json(
+            { message: "Internal server error." },
+            { status: 500 },
+        );
     }
 }
 
@@ -165,7 +192,7 @@ export async function PATCH(request: Request) {
                 { status: 429 },
             );
         }
-        const user = await getUserAuth(request);
+        const user = verifyAuth(reqHeaders);
         if (!user)
             return NextResponse.json(
                 { message: "Unauthorized" },
@@ -198,7 +225,11 @@ export async function PATCH(request: Request) {
             { message: `Schedule ${currentStatus} successfully.`, schedule },
             { status: 200 },
         );
-    } catch (error: any) {
-        return NextResponse.json({ message: error.message }, { status: 500 });
+    } catch (error: unknown) {
+        console.error("ScheduledPayments Error:", error);
+        return NextResponse.json(
+            { message: "Internal server error." },
+            { status: 500 },
+        );
     }
 }
