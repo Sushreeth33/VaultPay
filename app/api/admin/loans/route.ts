@@ -44,23 +44,31 @@ export async function GET() {
 }
 
 export async function PATCH(req: Request) {
+    const decoded = verifyAuth(await headers());
+    if (
+        !decoded ||
+        !["Admin", "Manager", "Employee"].includes(decoded.role)
+    ) {
+        return NextResponse.json(
+            { message: "Unauthorized" },
+            { status: 401 },
+        );
+    }
+
+    await dbConnect();
+    const { loanId, status } = await req.json();
+
+    if (!loanId || !mongoose.Types.ObjectId.isValid(loanId)) {
+        return NextResponse.json(
+            { message: "Valid loan ID is required." },
+            { status: 400 },
+        );
+    }
+
     const session = await mongoose.startSession();
     session.startTransaction();
 
     try {
-        const decoded = verifyAuth(await headers());
-        if (
-            !decoded ||
-            !["Admin", "Manager", "Employee"].includes(decoded.role)
-        ) {
-            return NextResponse.json(
-                { message: "Unauthorized" },
-                { status: 401 },
-            );
-        }
-
-        await dbConnect();
-        const { loanId, status } = await req.json();
 
         const loan = await Loan.findById(loanId).session(session);
         if (!loan) {
@@ -89,7 +97,9 @@ export async function PATCH(req: Request) {
 
             const principal = parseFloat(loan.principalAmount.toString());
             const previousBalance = parseFloat(account.balance.toString());
-            account.balance = previousBalance + principal;
+            account.balance = mongoose.Types.Decimal128.fromString(
+                (previousBalance + principal).toFixed(2),
+            );
             await account.save({ session });
 
             const transaction = await Transaction.create(
@@ -156,7 +166,9 @@ export async function PATCH(req: Request) {
             message: `Loan ${dbStatus} successfully.`,
         });
     } catch (error: any) {
-        await session.abortTransaction();
+        if (session.inTransaction()) {
+            await session.abortTransaction();
+        }
         console.error("Loan Approval Error:", error.message);
         return NextResponse.json(
             { message: error.message || "Failed to process loan." },

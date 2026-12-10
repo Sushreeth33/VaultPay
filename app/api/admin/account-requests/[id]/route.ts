@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { headers } from "next/headers";
+import mongoose from "mongoose";
 import dbConnect from "@/lib/mongodb";
 import AccountRequest from "@/models/AccountRequests";
 import Accounts from "@/models/Accounts";
@@ -51,7 +52,7 @@ export async function PATCH(
                 ...accountReq.metadata,
                 rejectionReason:
                     body.reason || "Documents do not meet requirements.",
-                reviewedBy: decoded.userId,
+                reviewedBy: new mongoose.Types.ObjectId(decoded.userId),
             };
             await accountReq.save();
 
@@ -62,7 +63,7 @@ export async function PATCH(
                 category: "Administrative",
                 severity: "Medium",
                 resource: "AccountRequest",
-                resourceId: accountReq._id,
+                resourceId: String(accountReq._id),
                 description: `Account request for user ${accountReq.userId} was rejected. Reason: ${body.reason || "N/A"}`,
                 currentStatus: "Success",
             });
@@ -151,7 +152,7 @@ export async function PATCH(
             category: "Administrative",
             severity: "Medium",
             resource: "Account",
-            resourceId: newAccount._id,
+            resourceId: String(newAccount._id),
             description: `New ${accountReq.accountType} account created for user ${accountReq.userId}`,
             currentStatus: "Success",
             payload: {
@@ -170,7 +171,7 @@ export async function PATCH(
     } catch (error: unknown) {
         console.error("Error approving request:", error);
         return NextResponse.json(
-            { message: getErrorMessage(error, "Internal server error") },
+            { message: "Internal server error" },
             { status: 500 },
         );
     }

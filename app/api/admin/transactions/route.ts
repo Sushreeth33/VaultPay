@@ -7,6 +7,17 @@ import Account from "@/models/Accounts";
 import Transaction from "@/models/Transactions";
 import Ledger from "@/models/Ledger";
 import { verifyAuth } from "@/lib/auth";
+import { z } from "zod";
+
+const AdminTransactionSchema = z.object({
+    action: z.enum(["deposit", "withdrawal"]),
+    accountNumber: z.string().trim().min(1, "Account number is required"),
+    amount: z.coerce
+        .number({ message: "Invalid transfer amount." })
+        .positive("Invalid transfer amount.")
+        .max(100_000_000, "Amount exceeds limit."),
+    memo: z.string().trim().max(200).optional(),
+});
 
 export async function POST(req: Request) {
     const decoded = verifyAuth(await headers());
@@ -21,24 +32,32 @@ export async function POST(req: Request) {
         );
     }
 
+    await dbConnect();
+
+    let rawBody: unknown;
+    try {
+        rawBody = await req.json();
+    } catch {
+        return NextResponse.json(
+            { message: "Invalid JSON request body." },
+            { status: 400 },
+        );
+    }
+
+    const parseResult = AdminTransactionSchema.safeParse(rawBody);
+    if (!parseResult.success) {
+        return NextResponse.json(
+            { message: parseResult.error.issues[0].message },
+            { status: 400 },
+        );
+    }
+    const { action, accountNumber, amount: transactionAmount, memo } =
+        parseResult.data;
+
     const session = await mongoose.startSession();
     session.startTransaction();
 
     try {
-        await dbConnect();
-        const body = await req.json();
-        const { action, accountNumber, amount, memo } = body;
-
-        if (action !== "deposit" && action !== "withdrawal") {
-            throw new Error(
-                "Invalid action. Must be 'deposit' or 'withdrawal'.",
-            );
-        }
-
-        const transactionAmount = parseFloat(amount);
-        if (isNaN(transactionAmount) || transactionAmount <= 0) {
-            throw new Error("Invalid transfer amount.");
-        }
 
         const account = await Account.findOne({
             accountNumber,
@@ -110,7 +129,6 @@ export async function POST(req: Request) {
         );
 
         await session.commitTransaction();
-        session.endSession();
 
         return NextResponse.json(
             {
@@ -122,8 +140,9 @@ export async function POST(req: Request) {
             { status: 200 },
         );
     } catch (error: any) {
-        await session.abortTransaction();
-        session.endSession();
+        if (session.inTransaction()) {
+            await session.abortTransaction();
+        }
         console.error("Admin Transaction Error:", error.message);
 
         const isClientError =
@@ -140,5 +159,7 @@ export async function POST(req: Request) {
             { message: userFriendlyMessage },
             { status: 400 },
         );
+    } finally {
+        session.endSession();
     }
 }

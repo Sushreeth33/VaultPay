@@ -7,6 +7,13 @@ import { verifyAuth } from "@/lib/auth";
 import { headers } from "next/headers";
 import { createAuditLog } from "@/lib/audit";
 import { checkRateLimit } from "@/lib/rateLimit";
+import { z } from "zod";
+
+const CreateTicketSchema = z.object({
+    subject: z.string().trim().min(1, "Subject is required").max(200),
+    category: z.enum(["Transaction", "Loan", "Account", "KYC", "Card", "Other"]),
+    description: z.string().trim().min(1, "Description is required").max(5000),
+});
 
 export async function GET(req: Request) {
     try {
@@ -71,15 +78,15 @@ export async function POST(req: Request) {
         }
         const { userId } = decoded;
 
-        const body = await req.json();
-        const { subject, category, description } = body;
-
-        if (!subject || !category || !description) {
+        const rawBody = await req.json();
+        const parseResult = CreateTicketSchema.safeParse(rawBody);
+        if (!parseResult.success) {
             return NextResponse.json(
-                { error: "Missing required fields" },
+                { error: parseResult.error.issues[0].message },
                 { status: 400 },
             );
         }
+        const { subject, category, description } = parseResult.data;
 
         const ticketId = `TKT-${Math.floor(100000 + Math.random() * 900000)}`;
 
@@ -108,15 +115,15 @@ export async function POST(req: Request) {
             category: "Operational",
             severity: "Low",
             resource: "Complaint",
-            resourceId: newTicket._id,
+            resourceId: String(newTicket._id),
             description: `New support ticket created: ${subject}`,
             currentStatus: "Success",
             payload: {
-                newState: JSON.stringify({
+                newState: {
                     ticketId: newTicket.ticketId,
                     category,
                     subject,
-                }),
+                },
             },
         });
 
