@@ -11,34 +11,32 @@ import { headers } from "next/headers";
 import { createAuditLog } from "@/lib/audit";
 
 export async function POST(req: Request) {
+    const decoded = verifyAuth(await headers());
+    if (!decoded)
+        return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
+
+    await dbConnect();
+    const {
+        cardId,
+        amount,
+        merchant,
+        isOnline = false,
+        isInternational = false,
+        isContactless = false,
+        isATM = false,
+    } = await req.json();
+
+    if (!cardId || !amount || isNaN(amount) || amount <= 0) {
+        return NextResponse.json(
+            { message: "Invalid card ID or amount." },
+            { status: 400 },
+        );
+    }
+
     const session = await mongoose.startSession();
     session.startTransaction();
 
     try {
-        const decoded = verifyAuth(await headers());
-        if (!decoded)
-            return NextResponse.json(
-                { message: "Unauthorized" },
-                { status: 401 },
-            );
-
-        await dbConnect();
-        const {
-            cardId,
-            amount,
-            merchant,
-            isOnline = false,
-            isInternational = false,
-            isContactless = false,
-            isATM = false,
-        } = await req.json();
-
-        if (!cardId || !amount || isNaN(amount) || amount <= 0) {
-            return NextResponse.json(
-                { message: "Invalid card ID or amount." },
-                { status: 400 },
-            );
-        }
 
         const card = await Card.findOne({
             _id: cardId,
@@ -179,7 +177,7 @@ export async function POST(req: Request) {
                         accountId: card.accountId,
                         entryType: "Debit",
                         amount: mongoose.Types.Decimal128.fromString(
-                            (-transactionAmount).toFixed(2),
+                            transactionAmount.toFixed(2),
                         ),
                         balanceAfter: card.limits.outstandingAmount,
                         memo: `${card.cardType} Expense: ${merchant || (isATM ? "ATM Withdrawal" : "Card Transaction")}`,
@@ -195,14 +193,21 @@ export async function POST(req: Request) {
             if (parseFloat(account.balance.toString()) < transactionAmount)
                 throw new Error("Insufficient funds in linked account.");
 
-            const updatedAccount = await Account.findByIdAndUpdate(
-                account._id,
+            const updatedAccount = await Account.findOneAndUpdate(
+                {
+                    _id: account._id,
+                    balance: {
+                        $gte: mongoose.Types.Decimal128.fromString(
+                            transactionAmount.toFixed(2),
+                        ),
+                    },
+                },
                 { $inc: { balance: -transactionAmount } },
                 { new: true, session },
             );
 
             if (!updatedAccount)
-                throw new Error("Failed to update account balance.");
+                throw new Error("Insufficient funds in linked account.");
 
             await Ledger.create(
                 [
@@ -211,7 +216,7 @@ export async function POST(req: Request) {
                         accountId: account._id,
                         entryType: "Debit",
                         amount: mongoose.Types.Decimal128.fromString(
-                            (-transactionAmount).toFixed(2),
+                            transactionAmount.toFixed(2),
                         ),
                         balanceAfter: updatedAccount.balance,
                         memo: `${isATM ? "ATM Withdrawal" : "Card Expense"} at ${merchant || "Merchant"}`,

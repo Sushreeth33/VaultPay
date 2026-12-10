@@ -71,8 +71,9 @@ export async function GET() {
 
         return NextResponse.json({ cards: formattedCards }, { status: 200 });
     } catch (error: unknown) {
+        console.error("Cards GET Error:", error);
         return NextResponse.json(
-            { message: getErrorMessage(error, "Internal server error.") },
+            { message: "Internal server error." },
             { status: 500 },
         );
     }
@@ -95,22 +96,43 @@ export async function POST(req: Request) {
         if (!cardType || cardType === "Virtual") cardType = "Debit";
         if (!cardNetwork) cardNetwork = "Visa";
 
-        if (cardType === "Debit" && !accountId) {
-            const account = await Account.findOne({ userId: decoded.userId });
-            if (account) accountId = account._id;
-            else
-                return NextResponse.json(
-                    {
-                        message:
-                            "No active account found to link the debit card.",
-                    },
-                    { status: 400 },
-                );
+        if (cardType === "Debit") {
+            if (!accountId) {
+                const account = await Account.findOne({
+                    userId: decoded.userId,
+                    currentStatus: "Active",
+                });
+                if (account) accountId = account._id;
+                else
+                    return NextResponse.json(
+                        {
+                            message:
+                                "No active account found to link the debit card.",
+                        },
+                        { status: 400 },
+                    );
+            } else {
+                const ownedAccount = await Account.findOne({
+                    _id: accountId,
+                    userId: decoded.userId,
+                });
+                if (!ownedAccount) {
+                    return NextResponse.json(
+                        { message: "Linked account not found or access denied." },
+                        { status: 403 },
+                    );
+                }
+            }
         }
 
-        if (cardType === "Credit" && !creditLimit) {
+        if (
+            cardType === "Credit" &&
+            (typeof creditLimit !== "number" ||
+                !Number.isFinite(creditLimit) ||
+                creditLimit <= 0)
+        ) {
             return NextResponse.json(
-                { message: "Credit limit is required for credit cards." },
+                { message: "Valid credit limit is required for credit cards." },
                 { status: 400 },
             );
         }
@@ -163,18 +185,18 @@ export async function POST(req: Request) {
             category: "Financial",
             severity: "Medium",
             resource: "Card",
-            resourceId: newCard._id,
+            resourceId: String(newCard._id),
             description: `New ${cardType} ${cardNetwork} card issued`,
             currentStatus: "Success",
             payload: {
-                newState: JSON.stringify({
+                newState: {
                     cardReference: newCard.cardReference,
                     cardType,
                     cardNetwork,
                     maskedNumber,
                     accountId,
                     creditLimit,
-                }),
+                },
             },
         });
 
@@ -185,7 +207,7 @@ export async function POST(req: Request) {
     } catch (error: unknown) {
         console.error("Card POST Error:", error);
         return NextResponse.json(
-            { message: getErrorMessage(error, "Failed to create card in DB.") },
+            { message: "Failed to create card in DB." },
             { status: 500 },
         );
     }
@@ -229,7 +251,7 @@ export async function PATCH(req: Request) {
                 card.currentStatus === "Active" ? "Frozen" : "Active";
             await card.save();
         } else if (action === "TOGGLE_FEATURE") {
-            const { feature } = data;
+            const feature = data?.feature;
             if (feature === "online") {
                 card.isOnlineEnabled = !card.isOnlineEnabled;
             } else if (feature === "international") {
@@ -245,9 +267,30 @@ export async function PATCH(req: Request) {
                 message: `Feature updated successfully.`,
             });
         } else if (action === "UPDATE_LIMITS") {
-            card.limits.dailyOnlineLimit = data.onlineLimit;
-            card.limits.dailyWithdrawalLimit = data.atmLimit;
-            card.limits.contactlessLimit = data.contactlessLimit;
+            const onlineLimit = Number(data?.onlineLimit);
+            const atmLimit = Number(data?.atmLimit);
+            const contactlessLimit = Number(data?.contactlessLimit);
+            if (
+                !Number.isFinite(onlineLimit) ||
+                onlineLimit < 0 ||
+                !Number.isFinite(atmLimit) ||
+                atmLimit < 0 ||
+                !Number.isFinite(contactlessLimit) ||
+                contactlessLimit < 0
+            ) {
+                return NextResponse.json(
+                    { message: "Invalid card limit values." },
+                    { status: 400 },
+                );
+            }
+            card.limits.dailyOnlineLimit =
+                mongoose.Types.Decimal128.fromString(onlineLimit.toFixed(2));
+            card.limits.dailyWithdrawalLimit =
+                mongoose.Types.Decimal128.fromString(atmLimit.toFixed(2));
+            card.limits.contactlessLimit =
+                mongoose.Types.Decimal128.fromString(
+                    contactlessLimit.toFixed(2),
+                );
             await card.save();
         } else if (action === "CHANGE_PIN") {
             if (!value || !/^\d{4}$/.test(value)) {
@@ -345,7 +388,7 @@ export async function PATCH(req: Request) {
     } catch (error: unknown) {
         console.error("Card PATCH Error:", error);
         return NextResponse.json(
-            { message: getErrorMessage(error, "Internal server error.") },
+            { message: "Internal server error." },
             { status: 500 },
         );
     }

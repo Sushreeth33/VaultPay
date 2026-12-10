@@ -4,8 +4,28 @@ import mongoose from "mongoose";
 import crypto from "crypto";
 import dbConnect from "@/lib/mongodb";
 import Loan from "@/models/Loans";
+import Account from "@/models/Accounts";
 import { verifyAuth } from "@/lib/auth";
 import { checkRateLimit } from "@/lib/rateLimit";
+import { z } from "zod";
+
+const CreateLoanSchema = z.object({
+    loanType: z
+        .enum(["Personal", "Home", "Auto", "Education", "Business"])
+        .default("Personal"),
+    principalAmount: z
+        .number({ message: "Principal amount must be a number" })
+        .positive("Principal amount must be positive")
+        .max(10_000_000, "Principal amount exceeds limit"),
+    tenureMonths: z
+        .number({ message: "Tenure must be a number" })
+        .int("Tenure must be a whole number of months")
+        .min(1, "Tenure must be at least 1 month")
+        .max(360, "Tenure exceeds maximum allowed"),
+    accountId: z.string().min(1, "Account ID is required"),
+    loanReason: z.string().max(100).optional(),
+    loanDescription: z.string().max(1000).optional(),
+});
 
 export async function GET(req: Request) {
     try {
@@ -117,41 +137,65 @@ export async function POST(req: Request) {
 
         await dbConnect();
 
-        const body = await req.json();
+        const rawBody = await req.json();
+        const parseResult = CreateLoanSchema.safeParse(rawBody);
+        if (!parseResult.success) {
+            return NextResponse.json(
+                { message: parseResult.error.issues[0].message },
+                { status: 400 },
+            );
+        }
 
         const {
             loanType,
             principalAmount,
             tenureMonths,
-            emiAmount,
             accountId,
             loanReason,
             loanDescription,
-        } = body;
+        } = parseResult.data;
 
-        if (!principalAmount || !tenureMonths || !emiAmount || !accountId) {
+        if (!mongoose.Types.ObjectId.isValid(accountId)) {
             return NextResponse.json(
-                {
-                    message:
-                        "Missing required fields (Amount, Tenure, EMI, or Account).",
-                },
+                { message: "Invalid account ID." },
                 { status: 400 },
             );
         }
+
+        const ownedAccount = await Account.findOne({
+            _id: accountId,
+            userId: decoded.userId,
+            currentStatus: "Active",
+        });
+        if (!ownedAccount) {
+            return NextResponse.json(
+                { message: "Active linked account not found or access denied." },
+                { status: 403 },
+            );
+        }
+
+        const annualInterestRate = 9.5;
+        const monthlyRate = annualInterestRate / 12 / 100;
+        const computedEmi = Math.round(
+            (principalAmount *
+                monthlyRate *
+                Math.pow(1 + monthlyRate, tenureMonths)) /
+                (Math.pow(1 + monthlyRate, tenureMonths) - 1),
+        );
 
         const referenceCode = `LN-${crypto.randomBytes(4).toString("hex").toUpperCase()}`;
 
         const newLoan = await Loan.create({
             loanReference: referenceCode,
             userId: decoded.userId,
-            accountId: new mongoose.Types.ObjectId(accountId),
-            loanType: loanType || "Personal",
-            loanReason: loanReason,
-            loanDescription: loanDescription,
+            accountId: ownedAccount._id,
+            loanType,
+            loanReason,
+            loanDescription,
             principalAmount,
-            interestRate: 9.5,
+            interestRate: annualInterestRate,
             tenureMonths,
-            emiAmount,
+            emiAmount: computedEmi,
             remainingAmount: principalAmount,
             currentStatus: "Applied",
         });

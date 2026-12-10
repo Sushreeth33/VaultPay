@@ -11,26 +11,24 @@ import { headers } from "next/headers";
 import { createAuditLog } from "@/lib/audit";
 
 export async function POST(req: Request) {
+    const decoded = verifyAuth(await headers());
+    if (!decoded)
+        return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
+
+    await dbConnect();
+    const { cardId, accountId, amount } = await req.json();
+
+    if (!cardId || !accountId || !amount || isNaN(amount) || amount <= 0) {
+        return NextResponse.json(
+            { message: "Invalid card ID, account ID, or amount." },
+            { status: 400 },
+        );
+    }
+
     const session = await mongoose.startSession();
     session.startTransaction();
 
     try {
-        const decoded = verifyAuth(await headers());
-        if (!decoded)
-            return NextResponse.json(
-                { message: "Unauthorized" },
-                { status: 401 },
-            );
-
-        await dbConnect();
-        const { cardId, accountId, amount } = await req.json();
-
-        if (!cardId || !accountId || !amount || isNaN(amount) || amount <= 0) {
-            return NextResponse.json(
-                { message: "Invalid card ID, account ID, or amount." },
-                { status: 400 },
-            );
-        }
 
         const card = await Card.findOne({
             _id: cardId,
@@ -169,19 +167,21 @@ export async function POST(req: Request) {
         });
 
         await session.commitTransaction();
-        session.endSession();
 
         return NextResponse.json(
             { message: "Repayment completed successfully.", referenceId },
             { status: 200 },
         );
     } catch (error: any) {
-        await session.abortTransaction();
-        session.endSession();
+        if (session.inTransaction()) {
+            await session.abortTransaction();
+        }
         console.error("Card Repayment Error:", error.message);
         return NextResponse.json(
             { message: error.message || "Repayment failed." },
             { status: 400 },
         );
+    } finally {
+        session.endSession();
     }
 }

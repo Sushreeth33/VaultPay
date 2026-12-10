@@ -24,19 +24,24 @@ export async function POST(req: Request) {
         );
     }
 
+    const decoded = verifyAuth(reqHeaders);
+    if (!decoded)
+        return NextResponse.json({ message: "Unauthorized" }, { status: 401 });
+
+    await dbConnect();
+    const { loanId, paymentId, type } = await req.json();
+
+    if (!loanId || !mongoose.Types.ObjectId.isValid(loanId)) {
+        return NextResponse.json(
+            { message: "Valid loan ID is required." },
+            { status: 400 },
+        );
+    }
+
     const session = await mongoose.startSession();
     session.startTransaction();
 
     try {
-        const decoded = verifyAuth(reqHeaders);
-        if (!decoded)
-            return NextResponse.json(
-                { message: "Unauthorized" },
-                { status: 401 },
-            );
-
-        await dbConnect();
-        const { loanId, paymentId, type } = await req.json();
 
         const loan = await Loan.findOne({
             _id: loanId,
@@ -95,7 +100,9 @@ export async function POST(req: Request) {
         }
 
         const prevBalance = parseFloat(account.balance.toString());
-        account.balance = prevBalance - amountToRepay;
+        account.balance = mongoose.Types.Decimal128.fromString(
+            (prevBalance - amountToRepay).toFixed(2),
+        );
         await account.save({ session });
 
         const transaction = await Transaction.create(
@@ -122,7 +129,9 @@ export async function POST(req: Request) {
                     transactionId: transaction[0]._id,
                     accountId: account._id,
                     entryType: "Debit",
-                    amount: -amountToRepay,
+                    amount: mongoose.Types.Decimal128.fromString(
+                        amountToRepay.toFixed(2),
+                    ),
                     balanceAfter: account.balance,
                     memo: `${type === "EMI" ? "EMI Payment" : "Loan Foreclosure"} for ${loan.loanReference}`,
                 },
@@ -131,17 +140,25 @@ export async function POST(req: Request) {
         );
 
         if (type === "EMI" && loanPayment) {
-            loanPayment.amountPaid = amountToRepay;
+            loanPayment.amountPaid = mongoose.Types.Decimal128.fromString(
+                amountToRepay.toFixed(2),
+            );
             loanPayment.currentStatus = "Paid";
             loanPayment.paidDate = new Date();
             loanPayment.transactionId = transaction[0]._id;
             await loanPayment.save({ session });
 
             const remaining = parseFloat(loan.remainingAmount.toString());
-            loan.remainingAmount = remaining - principalRepaid;
-            loan.totalAmountPaid =
+            const nextRemaining = Math.max(0, remaining - principalRepaid);
+            loan.remainingAmount = mongoose.Types.Decimal128.fromString(
+                nextRemaining.toFixed(2),
+            );
+            const totalPaid =
                 parseFloat(loan.totalAmountPaid?.toString() || "0") +
                 amountToRepay;
+            loan.totalAmountPaid = mongoose.Types.Decimal128.fromString(
+                totalPaid.toFixed(2),
+            );
             loan.paidEmiCount += 1;
             loan.lastPaymentDate = new Date();
 
@@ -151,16 +168,19 @@ export async function POST(req: Request) {
                 loan.nextPaymentDate = next;
             }
 
-            if (loan.remainingAmount <= 0.05) {
+            if (nextRemaining <= 0.05) {
                 loan.currentStatus = "Closed";
             }
             await loan.save({ session });
         } else if (type === "FORECLOSE") {
-            loan.remainingAmount = 0;
+            loan.remainingAmount = mongoose.Types.Decimal128.fromString("0.00");
             loan.currentStatus = "Closed";
-            loan.totalAmountPaid =
+            const totalPaid =
                 parseFloat(loan.totalAmountPaid?.toString() || "0") +
                 amountToRepay;
+            loan.totalAmountPaid = mongoose.Types.Decimal128.fromString(
+                totalPaid.toFixed(2),
+            );
             loan.lastPaymentDate = new Date();
             await loan.save({ session });
 
@@ -179,7 +199,9 @@ export async function POST(req: Request) {
             referenceId: transaction[0].referenceId,
         });
     } catch (error: any) {
-        await session.abortTransaction();
+        if (session.inTransaction()) {
+            await session.abortTransaction();
+        }
         console.error("Repayment Error:", error.message);
         return NextResponse.json(
             { message: error.message || "Repayment failed." },
