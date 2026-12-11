@@ -3,18 +3,38 @@ import Card from "@/models/Cards";
 import Account from "@/models/Accounts";
 import dbConnect from "@/lib/mongodb";
 
+export type CardType = "debit" | "credit";
+export type CardStatus = "active" | "inactive" | "blocked";
+
+export interface IssuedCardSummary {
+    _id: unknown;
+    maskedNumber: string;
+    expiryDate: Date;
+    type: CardType;
+    status: CardStatus;
+}
+
+/**
+ * Service layer for card issuance, masking, and status transitions.
+ */
 export class CardService {
     private static generateCardNumber(): string {
         return Array.from({ length: 16 }, () =>
-            Math.floor(Math.random() * 10),
+            crypto.randomInt(0, 10),
         ).join("");
     }
 
+    /** Returns a masked card number showing only the first and last 4 digits. */
     public static maskCardNumber(cardNumber: string): string {
+        if (cardNumber.length < 8) return "****";
         return `${cardNumber.slice(0, 4)} **** **** ${cardNumber.slice(-4)}`;
     }
 
-    public static async createCard(userId: string, type: "debit" | "credit") {
+    /** Issues a new inactive card linked to the user's active account. */
+    public static async createCard(
+        userId: string,
+        type: CardType,
+    ): Promise<IssuedCardSummary> {
         await dbConnect();
 
         const cardCount = await Card.countDocuments({
@@ -36,7 +56,7 @@ export class CardService {
         }
 
         const cardNumber = this.generateCardNumber();
-        const rawCvv = Math.floor(100 + Math.random() * 900).toString();
+        const rawCvv = crypto.randomInt(100, 1000).toString();
         const cvvHash = crypto
             .createHash("sha256")
             .update(rawCvv)
@@ -64,10 +84,11 @@ export class CardService {
         };
     }
 
+    /** Updates a card's status unless it is already permanently blocked. */
     public static async updateStatus(
         cardId: string,
         userId: string,
-        newStatus: string,
+        newStatus: CardStatus,
     ) {
         await dbConnect();
         const card = await Card.findOne({ _id: cardId, userId });
