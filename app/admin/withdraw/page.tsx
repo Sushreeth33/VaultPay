@@ -91,7 +91,7 @@ export default function AdminWithdrawPage() {
                         </div>
                     </div>
 
-                    {step === 1 ? (
+                    {step === 1 || !accountDetails ? (
                         <form
                             onSubmit={handleVerifyAccount}
                             className="p-8 md:p-12 space-y-8"

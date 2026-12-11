@@ -2,11 +2,27 @@ import { useState } from "react";
 import { useAuthContext } from "@/components/AuthProvider";
 import toast from "react-hot-toast";
 
+export interface AdminAccountSummary {
+    _id: string;
+    accountNumber: string;
+    accountType: string;
+    balance: number;
+    currency: string;
+    currentStatus: string;
+    userId?: {
+        firstName?: string;
+        lastName?: string;
+        email?: string;
+        customerId?: string;
+    };
+}
+
 export const useAdminTransactions = (type: "deposit" | "withdrawal") => {
     const { apiFetch } = useAuthContext();
     const [step, setStep] = useState<1 | 2>(1);
     const [accountNumber, setAccountNumber] = useState("");
-    const [accountDetails, setAccountDetails] = useState<any>(null);
+    const [accountDetails, setAccountDetails] =
+        useState<AdminAccountSummary | null>(null);
     const [amount, setAmount] = useState("");
     const [memo, setMemo] = useState("");
     const [isLoading, setIsLoading] = useState(false);
@@ -42,7 +58,7 @@ export const useAdminTransactions = (type: "deposit" | "withdrawal") => {
             setAccountDetails(data.account);
             toast.success("Identity Verified.", { id: loadingToast });
             setStep(2);
-        } catch (error: any) {
+        } catch {
             toast.error("Verification failed.", { id: loadingToast });
         } finally {
             setIsLoading(false);
@@ -98,7 +114,7 @@ export const useAdminTransactions = (type: "deposit" | "withdrawal") => {
                 },
             );
             reset();
-        } catch (error: any) {
+        } catch {
             toast.error("Unexpected error occurred.", { id: loadingToast });
         } finally {
             setIsLoading(false);

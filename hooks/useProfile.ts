@@ -25,6 +25,13 @@ export interface UserProfile {
     addresses: Address[];
 }
 
+export interface UserSession {
+    _id: string;
+    userAgent?: string;
+    location?: string;
+    last_seen: string;
+}
+
 export const useProfile = () => {
     const { user, apiFetch, isLoading: authLoading } = useAuthContext();
     const [profile, setProfile] = useState<UserProfile | null>(null);
@@ -35,7 +42,7 @@ export const useProfile = () => {
     const [activeTab, setActiveTab] = useState<
         "general" | "security" | "preferences"
     >("general");
-    const [sessions, setSessions] = useState<any[]>([]);
+    const [sessions, setSessions] = useState<UserSession[]>([]);
 
     const [isPasswordModalOpen, setIsPasswordModalOpen] = useState(false);
     const [isTwoFactorModalOpen, setIsTwoFactorModalOpen] = useState(false);
@@ -84,7 +91,7 @@ export const useProfile = () => {
                         country: primaryAddress.country || "India",
                     });
                 }
-            } catch (error) {
+            } catch {
                 toast.error("Failed to load profile data.");
             } finally {
                 setIsLoading(false);
@@ -120,7 +127,7 @@ export const useProfile = () => {
             } else {
                 toast.error("Failed to update profile.");
             }
-        } catch (error) {
+        } catch {
             toast.error("A network error occurred.");
         } finally {
             setIsSaving(false);
@@ -141,7 +148,7 @@ export const useProfile = () => {
             }
 
             toast.success(data.message || "Deletion request submitted.");
-        } catch (error) {
+        } catch {
             toast.error("A network error occurred.");
         } finally {
             setIsSubmittingDeletionRequest(false);
@@ -163,12 +170,12 @@ export const useProfile = () => {
                 setSessions((prev) =>
                     sessionId === "all"
                         ? []
-                        : prev.filter((s: any) => s._id !== sessionId),
+                        : prev.filter((s) => s._id !== sessionId),
                 );
             } else {
                 toast.error("Failed to log out session");
             }
-        } catch (error) {
+        } catch {
             toast.error("Network error");
         }
     };
@@ -187,7 +194,7 @@ export const useProfile = () => {
                 const data = await res.json();
                 toast.error(data.error || "Failed to disable 2FA.");
             }
-        } catch (error) {
+        } catch {
             toast.error("A network error occurred.");
         }
     };

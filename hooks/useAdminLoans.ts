@@ -1,31 +1,69 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useAuthContext } from "@/components/AuthProvider";
 import toast from "react-hot-toast";
 
+type DecimalLike = number | { $numberDecimal: string };
+
+interface RawAdminLoan {
+    _id: string;
+    loanReference?: string;
+    loanType: string;
+    tenureMonths: number;
+    currentStatus: string;
+    loanReason?: string;
+    loanDescription?: string;
+    createdAt?: string;
+    principalAmount?: DecimalLike;
+    emiAmount?: DecimalLike;
+    interestRate?: DecimalLike;
+    userId?: {
+        firstName?: string;
+        lastName?: string;
+        email?: string;
+        customerId?: string;
+    };
+    accountId?: {
+        accountNumber?: string;
+        balance?: number;
+    };
+}
+
+export interface AdminLoan extends Omit<
+    RawAdminLoan,
+    "principalAmount" | "emiAmount" | "interestRate"
+> {
+    principalAmount: number;
+    emiAmount: number;
+    interestRate: number;
+}
+
+const parseDecimal = (val?: DecimalLike): number => {
+    if (typeof val === "object" && val !== null && "$numberDecimal" in val) {
+        return Number(val.$numberDecimal);
+    }
+    return Number(val || 0);
+};
+
 export const useAdminLoans = () => {
     const { apiFetch } = useAuthContext();
-    const [pendingLoans, setPendingLoans] = useState<any[]>([]);
+    const [pendingLoans, setPendingLoans] = useState<AdminLoan[]>([]);
     const [isLoading, setIsLoading] = useState(true);
-    const [reviewLoan, setReviewLoan] = useState<any | null>(null);
+    const [reviewLoan, setReviewLoan] = useState<AdminLoan | null>(null);
 
-    const fetchPending = async () => {
+    const fetchPending = useCallback(async () => {
         setIsLoading(true);
         try {
             const res = await apiFetch("/api/admin/loans");
             if (res.ok) {
                 const data = await res.json();
 
-                const sanitized = (data.loans || []).map((loan: any) => ({
+                const sanitized: AdminLoan[] = (
+                    (data.loans || []) as RawAdminLoan[]
+                ).map((loan) => ({
                     ...loan,
-                    principalAmount: loan.principalAmount?.$numberDecimal
-                        ? Number(loan.principalAmount.$numberDecimal)
-                        : Number(loan.principalAmount || 0),
-                    emiAmount: loan.emiAmount?.$numberDecimal
-                        ? Number(loan.emiAmount.$numberDecimal)
-                        : Number(loan.emiAmount || 0),
-                    interestRate: loan.interestRate?.$numberDecimal
-                        ? Number(loan.interestRate.$numberDecimal)
-                        : Number(loan.interestRate || 0),
+                    principalAmount: parseDecimal(loan.principalAmount),
+                    emiAmount: parseDecimal(loan.emiAmount),
+                    interestRate: parseDecimal(loan.interestRate),
                 }));
 
                 setPendingLoans(sanitized);
@@ -35,11 +73,11 @@ export const useAdminLoans = () => {
         } finally {
             setIsLoading(false);
         }
-    };
+    }, [apiFetch]);
 
     useEffect(() => {
-        fetchPending();
-    }, []);
+        void fetchPending();
+    }, [fetchPending]);
 
     const handleAction = async (
         loanId: string,
@@ -59,7 +97,7 @@ export const useAdminLoans = () => {
             } else {
                 toast.error("Failed to process loan.");
             }
-        } catch (err) {
+        } catch {
             toast.error("Action failed.");
         }
     };

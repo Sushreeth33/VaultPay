@@ -12,6 +12,47 @@ export interface Account {
     currentStatus: string;
 }
 
+export interface KycRecord {
+    _id: string;
+    accountRequestId?: string;
+    documentType: string;
+    currentStatus: string;
+    metadata?: { rejectionReason?: string };
+}
+
+export interface AccountRequestItem {
+    _id: string;
+    accountType: string;
+    currentStatus: string;
+    rejectionReason?: string;
+    createdAt?: string;
+}
+
+export interface ScheduledPaymentItem {
+    _id: string;
+    toAccountNumber: string;
+    currency?: string;
+    amount: number | { $numberDecimal: string };
+    frequency: string;
+    nextRunDate: string;
+    status: string;
+    currentStatus?: string;
+    beneficiaryId?: string;
+}
+
+export interface BeneficiaryItem {
+    _id: string;
+    nickName: string;
+    accountNumber: string;
+}
+
+export interface BranchItem {
+    _id: string;
+    branchName: string;
+    branchCode: string;
+    address?: { city?: string };
+}
+
 export const useAccounts = () => {
     const {
         apiFetch,
@@ -26,9 +67,11 @@ export const useAccounts = () => {
     const [page, setPage] = useState(1);
     const [totalPages, setTotalPages] = useState(1);
     const [total, setTotal] = useState(0);
-    const [kycs, setKycs] = useState<any[]>([]);
-    const [accountRequests, setAccountRequests] = useState<any[]>([]);
-    const [schedules, setSchedules] = useState<any[]>([]);
+    const [kycs, setKycs] = useState<KycRecord[]>([]);
+    const [accountRequests, setAccountRequests] = useState<
+        AccountRequestItem[]
+    >([]);
+    const [schedules, setSchedules] = useState<ScheduledPaymentItem[]>([]);
 
     const [isTransferModalOpen, setIsTransferModalOpen] = useState(false);
     const [isTransferring, setIsTransferring] = useState(false);
@@ -38,7 +81,7 @@ export const useAccounts = () => {
     const [amount, setAmount] = useState("");
     const [memo, setMemo] = useState("");
     const [saveBeneficiary, setSaveBeneficiary] = useState(false);
-    const [beneficiaries, setBeneficiaries] = useState<any[]>([]);
+    const [beneficiaries, setBeneficiaries] = useState<BeneficiaryItem[]>([]);
     const [beneficiaryNickName, setBeneficiaryNickName] = useState("");
     const [isScheduled, setIsScheduled] = useState(false);
     const [frequency, setFrequency] = useState("Monthly");
@@ -49,7 +92,7 @@ export const useAccounts = () => {
     const [kycStatus, setKycStatus] = useState<"idle" | "pending">("idle");
     const [newAccountType, setNewAccountType] = useState("Savings");
 
-    const [branches, setBranches] = useState<any[]>([]);
+    const [branches, setBranches] = useState<BranchItem[]>([]);
     const [selectedBranchId, setSelectedBranchId] = useState("");
 
     const [isReuploadModalOpen, setIsReuploadModalOpen] = useState(false);
@@ -282,9 +325,13 @@ export const useAccounts = () => {
             toast.success("Registration submitted successfully.");
             setKycStatus("pending");
             fetchKycs();
-        } catch (error: any) {
+        } catch (error: unknown) {
             console.error("Failed to submit KYC:", error);
-            toast.error(error.message || "Failed to submit account request.");
+            const message =
+                error instanceof Error
+                    ? error.message
+                    : "Failed to submit account request.";
+            toast.error(message);
         } finally {
             setIsSubmittingKYC(false);
         }

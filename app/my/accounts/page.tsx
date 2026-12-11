@@ -191,8 +191,10 @@ export default function AccountsPage() {
                                         {status === "Rejected" && (
                                             <div className="mt-3">
                                                 <p className="text-[10px] text-red-600 dark:text-red-400 mb-2">
-                                                    {kyc?.metadata
-                                                        ?.rejectionReason ||
+                                                    {(kyc &&
+                                                        "metadata" in kyc &&
+                                                        kyc.metadata
+                                                            ?.rejectionReason) ||
                                                         "Please re-upload clear image."}
                                                 </p>
                                                 <Button
@@ -371,8 +373,12 @@ export default function AccountsPage() {
                                         <td className="p-4">
                                             <div className="font-bold text-gray-900 dark:text-white">
                                                 {sch.currency}{" "}
-                                                {sch.amount.$numberDecimal ||
-                                                    sch.amount}
+                                                {typeof sch.amount ===
+                                                    "object" &&
+                                                sch.amount !== null &&
+                                                "$numberDecimal" in sch.amount
+                                                    ? sch.amount.$numberDecimal
+                                                    : sch.amount}
                                             </div>
                                             <div className="text-xs text-gray-500 dark:text-gray-400">
                                                 To:{" "}

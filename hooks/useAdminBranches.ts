@@ -2,10 +2,38 @@ import { useState, useEffect } from "react";
 import { useAuthContext } from "@/components/AuthProvider";
 import toast from "react-hot-toast";
 
+export interface AdminBranch {
+    _id: string;
+    branchName: string;
+    branchCode: string;
+    branchType: string;
+    totalLoanVolume?: number;
+    transactionVolume?: number;
+    address?: {
+        street?: string;
+        city?: string;
+        state?: string;
+        zipCode?: string;
+    };
+    contactInfo?: {
+        email?: string;
+        phone?: string;
+    };
+}
+
+export interface AdminBranchUser {
+    _id: string;
+    firstName: string;
+    lastName: string;
+    email: string;
+    role: string;
+    branchId?: string;
+}
+
 export const useAdminBranches = () => {
     const { apiFetch, user } = useAuthContext();
-    const [branches, setBranches] = useState<any[]>([]);
-    const [users, setUsers] = useState<any[]>([]);
+    const [branches, setBranches] = useState<AdminBranch[]>([]);
+    const [users, setUsers] = useState<AdminBranchUser[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [isUsersLoading, setIsUsersLoading] = useState(false);
 
@@ -16,7 +44,9 @@ export const useAdminBranches = () => {
     const [isAddModalOpen, setIsAddModalOpen] = useState(false);
     const [isAssignModalOpen, setIsAssignModalOpen] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
-    const [selectedUser, setSelectedUser] = useState<any>(null);
+    const [selectedUser, setSelectedUser] = useState<AdminBranchUser | null>(
+        null,
+    );
 
     // Form states for Branch
     const [branchName, setBranchName] = useState("");
@@ -102,7 +132,7 @@ export const useAdminBranches = () => {
                 setLongitude("");
                 fetchBranches();
             }
-        } catch (err) {
+        } catch {
             toast.error("Network error.");
         } finally {
             setIsSubmitting(false);
@@ -130,14 +160,14 @@ export const useAdminBranches = () => {
                 setIsAssignModalOpen(false);
                 fetchUsers();
             }
-        } catch (err) {
+        } catch {
             toast.error("Network error.");
         } finally {
             setIsSubmitting(false);
         }
     };
 
-    const openAssignModal = (u: any) => {
+    const openAssignModal = (u: AdminBranchUser) => {
         setSelectedUser(u);
         setAssignBranchId(u.branchId || "");
         setAssignRole(u.role);

@@ -3,13 +3,38 @@ import { useAuthContext } from "@/components/AuthProvider";
 import { useParams, useRouter } from "next/navigation";
 import toast from "react-hot-toast";
 
+export interface AccountDetail {
+    _id: string;
+    accountNumber: string;
+    accountType: string;
+    balance: number;
+    currency: string;
+    currentStatus: string;
+    createdAt?: string;
+}
+
+export interface AccountTransactionEntry {
+    _id: string;
+    entryType: "Debit" | "Credit" | string;
+    amount: number;
+    balanceAfter: number;
+    memo?: string;
+    createdAt: string;
+    transactionId?: {
+        _id?: string;
+        referenceId?: string;
+        type?: string;
+        status?: string;
+    };
+}
+
 export const useAccountDetail = () => {
     const { apiFetch, isLoading: authLoading, isLoggedIn } = useAuthContext();
     const params = useParams();
     const router = useRouter();
 
-    const [account, setAccount] = useState<any>(null);
-    const [entries, setEntries] = useState<any[]>([]);
+    const [account, setAccount] = useState<AccountDetail | null>(null);
+    const [entries, setEntries] = useState<AccountTransactionEntry[]>([]);
     const [isLoading, setIsLoading] = useState(true);
 
     const [searchQuery, setSearchQuery] = useState("");
