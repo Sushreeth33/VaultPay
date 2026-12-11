@@ -9,6 +9,14 @@ interface EmiCalculatorProps {
     onApplySuccess?: () => void;
 }
 
+interface ActiveAccount {
+    _id: string;
+    accountNumber: string;
+    accountType?: string;
+    balance: number;
+    currentStatus?: string;
+}
+
 export default function EmiCalculator({ onApplySuccess }: EmiCalculatorProps) {
     const { user, apiFetch } = useAuthContext();
 
@@ -22,7 +30,7 @@ export default function EmiCalculator({ onApplySuccess }: EmiCalculatorProps) {
     const [loanReason, setLoanReason] = useState("Personal");
     const [loanDescription, setLoanDescription] = useState("");
 
-    const [accounts, setAccounts] = useState<any[]>([]);
+    const [accounts, setAccounts] = useState<ActiveAccount[]>([]);
     const [linkedAccountId, setLinkedAccountId] = useState("");
     const [isLoadingAccounts, setIsLoadingAccounts] = useState(true);
 
@@ -34,8 +42,8 @@ export default function EmiCalculator({ onApplySuccess }: EmiCalculatorProps) {
                 const res = await apiFetch("/api/accounts?limit=50");
                 if (res.ok) {
                     const data = await res.json();
-                    const activeAccounts = data.accounts.filter(
-                        (a: any) => a.currentStatus === "Active",
+                    const activeAccounts = (data.accounts || []).filter(
+                        (a: ActiveAccount) => a.currentStatus === "Active",
                     );
                     setAccounts(activeAccounts);
                     if (activeAccounts.length > 0)
@@ -97,7 +105,7 @@ export default function EmiCalculator({ onApplySuccess }: EmiCalculatorProps) {
                 const errorData = await res.json();
                 toast.error("Backend Error: " + errorData.error);
             }
-        } catch (error) {
+        } catch {
             toast.error("Network error. Check your console.");
         } finally {
             setIsSubmitting(false);

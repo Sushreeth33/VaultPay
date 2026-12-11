@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useCallback } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import toast from "react-hot-toast";
@@ -7,7 +7,7 @@ interface TwoFactorModalProps {
     isOpen: boolean;
     onClose: () => void;
     onSuccess: () => void;
-    apiFetch: (url: string, options?: any) => Promise<any>;
+    apiFetch: (url: string, options?: RequestInit) => Promise<Response>;
 }
 
 export function TwoFactorModal({
@@ -24,18 +24,7 @@ export function TwoFactorModal({
 
     const setupStarted = React.useRef(false);
 
-    useEffect(() => {
-        if (isOpen) {
-            if (!setupStarted.current) {
-                setupStarted.current = true;
-                setup2FA();
-            }
-        } else {
-            setupStarted.current = false;
-        }
-    }, [isOpen]);
-
-    const setup2FA = async () => {
+    const setup2FA = useCallback(async () => {
         setIsLoading(true);
         try {
             const res = await apiFetch("/api/auth/2fa/setup", {
@@ -52,13 +41,24 @@ export function TwoFactorModal({
                 toast.error("Failed to setup 2FA");
                 onClose();
             }
-        } catch (err) {
+        } catch {
             toast.error("Network error");
             onClose();
         } finally {
             setIsLoading(false);
         }
-    };
+    }, [apiFetch, onClose]);
+
+    useEffect(() => {
+        if (isOpen) {
+            if (!setupStarted.current) {
+                setupStarted.current = true;
+                void setup2FA();
+            }
+        } else {
+            setupStarted.current = false;
+        }
+    }, [isOpen, setup2FA]);
 
     const handleVerify = async () => {
         if (token.length !== 6)
@@ -77,7 +77,7 @@ export function TwoFactorModal({
                 const data = await res.json();
                 toast.error(data.error || "Invalid code");
             }
-        } catch (err) {
+        } catch {
             toast.error("Network error");
         } finally {
             setIsLoading(false);

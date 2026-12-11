@@ -1,11 +1,23 @@
 import React from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import type { UserProfile } from "@/hooks/useProfile";
+
+export interface ProfileFormData {
+    firstName: string;
+    lastName: string;
+    phone: string;
+    street: string;
+    city: string;
+    state: string;
+    zipCode: string;
+    country: string;
+}
 
 interface GeneralTabProps {
-    profile: any;
-    formData: any;
-    setFormData: (data: any) => void;
+    profile: UserProfile;
+    formData: ProfileFormData;
+    setFormData: React.Dispatch<React.SetStateAction<ProfileFormData>>;
     isSaving: boolean;
     handleSaveChanges: (e: React.FormEvent) => void;
     isSubmittingDeletionRequest: boolean;

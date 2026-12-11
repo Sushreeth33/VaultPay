@@ -327,10 +327,14 @@ export const Sidebar = () => {
     const { user } = useAuthContext();
     const pathname = usePathname();
     const [isMobileOpen, setIsMobileOpen] = useState(false);
+    const [prevPathname, setPrevPathname] = useState(pathname);
 
-    useEffect(() => {
-        setIsMobileOpen(false);
-    }, [pathname]);
+    if (pathname !== prevPathname) {
+        setPrevPathname(pathname);
+        if (isMobileOpen) {
+            setIsMobileOpen(false);
+        }
+    }
 
     useEffect(() => {
         document.body.style.overflow = isMobileOpen ? "hidden" : "";

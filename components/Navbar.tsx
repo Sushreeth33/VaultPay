@@ -1,10 +1,18 @@
 "use client";
 
-import React, { useState, useEffect, useRef } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useAuthContext } from "./AuthProvider";
 import ThemeToggle from "./ThemeToggle";
+
+interface NavbarNotification {
+    _id: string;
+    title: string;
+    body: string;
+    isRead?: boolean;
+    actionUrl?: string;
+}
 
 export const Navbar = () => {
     const { isLoggedIn, user, logout, isLoading, apiFetch } = useAuthContext();
@@ -12,7 +20,9 @@ export const Navbar = () => {
     const pathname = usePathname();
     const router = useRouter();
 
-    const [notifications, setNotifications] = useState<any[]>([]);
+    const [notifications, setNotifications] = useState<NavbarNotification[]>(
+        [],
+    );
     const [isNotifOpen, setIsNotifOpen] = useState(false);
     const notifRef = useRef<HTMLDivElement>(null);
 
@@ -22,7 +32,7 @@ export const Navbar = () => {
 
     const isActive = (path: string) => pathname === path;
 
-    const fetchNotifications = async () => {
+    const fetchNotifications = useCallback(async () => {
         if (!isLoggedIn) return;
         try {
             const res = await apiFetch("/api/notifications");
@@ -33,13 +43,29 @@ export const Navbar = () => {
         } catch (e) {
             console.error(e);
         }
-    };
+    }, [isLoggedIn, apiFetch]);
 
     useEffect(() => {
-        fetchNotifications();
+        let active = true;
+        const loadNotifications = async () => {
+            if (!isLoggedIn) return;
+            try {
+                const res = await apiFetch("/api/notifications");
+                if (res.ok && active) {
+                    const data = await res.json();
+                    setNotifications(data.notifications || []);
+                }
+            } catch (e) {
+                console.error(e);
+            }
+        };
+        void loadNotifications();
         const interval = setInterval(fetchNotifications, 60000);
-        return () => clearInterval(interval);
-    }, [isLoggedIn, apiFetch]);
+        return () => {
+            active = false;
+            clearInterval(interval);
+        };
+    }, [isLoggedIn, apiFetch, fetchNotifications]);
 
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
@@ -70,7 +96,7 @@ export const Navbar = () => {
         }
     };
 
-    const handleNotificationClick = async (notification: any) => {
+    const handleNotificationClick = async (notification: NavbarNotification) => {
         if (!notification?.isRead) {
             await handleMarkAsRead(notification._id);
         }

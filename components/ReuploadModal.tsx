@@ -60,7 +60,7 @@ export const ReuploadModal: React.FC<ReuploadModalProps> = ({
                 const data = await res.json();
                 toast.error(data.message || "Failed to re-submit document.");
             }
-        } catch (err) {
+        } catch {
             toast.error("A network error occurred.");
         } finally {
             setIsSubmitting(false);

@@ -2,18 +2,26 @@ import React from "react";
 import { Button } from "@/components/ui/button";
 import { TwoFactorModal } from "@/components/TwoFactorModal";
 import { UpdatePasswordModal } from "@/components/UpdatePasswordModal";
+import type { UserProfile } from "@/hooks/useProfile";
+
+export interface UserSession {
+    _id: string;
+    userAgent?: string;
+    location?: string;
+    last_seen: string;
+}
 
 interface SecurityTabProps {
-    profile: any;
-    setProfile: (profile: any) => void;
-    sessions: any[];
+    profile: UserProfile;
+    setProfile: React.Dispatch<React.SetStateAction<UserProfile | null>>;
+    sessions: UserSession[];
     isPasswordModalOpen: boolean;
     setIsPasswordModalOpen: (isOpen: boolean) => void;
     isTwoFactorModalOpen: boolean;
     setIsTwoFactorModalOpen: (isOpen: boolean) => void;
     handleLogoutSession: (sessionId: string) => void;
     handleDisable2FA: () => void;
-    apiFetch: any;
+    apiFetch: (url: string, options?: RequestInit) => Promise<Response>;
 }
 
 export const SecurityTab: React.FC<SecurityTabProps> = ({
@@ -168,7 +176,7 @@ export const SecurityTab: React.FC<SecurityTabProps> = ({
                     </Button>
                 </div>
                 <div className="space-y-4">
-                    {sessions.map((session: any) => {
+                    {sessions.map((session) => {
                         const isOnline =
                             new Date().getTime() -
                                 new Date(session.last_seen).getTime() <

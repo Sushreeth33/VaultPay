@@ -1,6 +1,10 @@
 "use client";
 
-import React, { createContext, useContext, useEffect, useState } from "react";
+import React, {
+    createContext,
+    useContext,
+    useSyncExternalStore,
+} from "react";
 import { useAuth } from "@/hooks/useAuth";
 import { Navbar } from "@/components/Navbar";
 
@@ -14,11 +18,11 @@ export default function AuthProvider({
     children: React.ReactNode;
 }) {
     const auth = useAuth();
-    const [isMounted, setIsMounted] = useState(false);
-
-    useEffect(() => {
-        setIsMounted(true);
-    }, []);
+    const isMounted = useSyncExternalStore(
+        () => () => {},
+        () => true,
+        () => false,
+    );
 
     if (!isMounted || auth.isLoading) {
         return (

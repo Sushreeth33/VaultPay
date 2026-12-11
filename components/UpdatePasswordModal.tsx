@@ -53,7 +53,7 @@ export function UpdatePasswordModal({
             } else {
                 toast.error(data.message || "Failed to generate OTP");
             }
-        } catch (err) {
+        } catch {
             toast.error("Network error");
         } finally {
             setIsSubmitting(false);
@@ -89,7 +89,7 @@ export function UpdatePasswordModal({
             } else {
                 toast.error(data.message || "Failed to update password");
             }
-        } catch (err) {
+        } catch {
             toast.error("Network error");
         } finally {
             setIsSubmitting(false);

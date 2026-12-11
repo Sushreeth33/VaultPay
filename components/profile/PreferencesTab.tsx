@@ -1,12 +1,14 @@
 import React from "react";
 
+export interface NotificationPreferences {
+    emailAlerts: boolean;
+    smsAlerts: boolean;
+    promotions: boolean;
+}
+
 interface PreferencesTabProps {
-    notifs: {
-        emailAlerts: boolean;
-        smsAlerts: boolean;
-        promotions: boolean;
-    };
-    setNotifs: (notifs: any) => void;
+    notifs: NotificationPreferences;
+    setNotifs: React.Dispatch<React.SetStateAction<NotificationPreferences>>;
 }
 
 export const PreferencesTab: React.FC<PreferencesTabProps> = ({
