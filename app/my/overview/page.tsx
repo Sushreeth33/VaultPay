@@ -75,7 +75,33 @@ function StatCard({
     );
 }
 
-function TransactionItem({ tx, fmt }: { tx: any; fmt: any }) {
+interface OverviewTransaction {
+    _id?: string;
+    entryType: string;
+    createdAt: string;
+    memo?: string;
+    amount: number;
+    balanceAfter: number;
+    transactionId?: {
+        type?: string;
+        referenceId?: string;
+    };
+}
+
+interface OverviewAccount {
+    _id?: string;
+    accountType?: string;
+    balance: number;
+    accountNumber: string;
+}
+
+function TransactionItem({
+    tx,
+    fmt,
+}: {
+    tx: OverviewTransaction;
+    fmt: (amount: number) => string;
+}) {
     const isCredit = tx.entryType === "Credit";
     const date = new Date(tx.createdAt).toLocaleDateString("en-GB", {
         day: "2-digit",
@@ -123,7 +149,13 @@ function TransactionItem({ tx, fmt }: { tx: any; fmt: any }) {
     );
 }
 
-function AccountItem({ acc, fmt }: { acc: any; fmt: any }) {
+function AccountItem({
+    acc,
+    fmt,
+}: {
+    acc: OverviewAccount;
+    fmt: (amount: number) => string;
+}) {
     return (
         <li className="px-5 py-4">
             <div className="flex items-center justify-between mb-1">

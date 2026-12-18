@@ -81,7 +81,7 @@ export default function LandingPage() {
                         </p>
                         <p className="mt-6 text-lg leading-8 text-gray-600 dark:text-gray-300">
                             With physical branches and digital nodes across the
-                            globe, VaultPay ensures you're connected to your
+                            globe, VaultPay ensures you&apos;re connected to your
                             finances no matter where you are.
                         </p>
                     </div>

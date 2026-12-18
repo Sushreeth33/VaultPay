@@ -2,7 +2,7 @@
 
 import React from "react";
 import { Button } from "@/components/ui/button";
-import { useAdminLoans } from "@/hooks/useAdminLoans";
+import { useAdminLoans, type AdminLoan } from "@/hooks/useAdminLoans";
 
 export default function AdminLoansPage() {
     const { pendingLoans, isLoading, reviewLoan, setReviewLoan, handleAction } =
@@ -63,7 +63,7 @@ export default function AdminLoansPage() {
                                         </td>
                                     </tr>
                                 ) : (
-                                    pendingLoans.map((loan: any) => (
+                                    pendingLoans.map((loan: AdminLoan) => (
                                         <tr
                                             key={loan._id}
                                             className="hover:bg-gray-50/50 dark:hover:bg-slate-800/30 group transition-all"

@@ -17,6 +17,8 @@ interface RawAdminLoan {
     emiAmount?: DecimalLike;
     interestRate?: DecimalLike;
     userId?: {
+        _id?: string;
+        name?: string;
         firstName?: string;
         lastName?: string;
         email?: string;

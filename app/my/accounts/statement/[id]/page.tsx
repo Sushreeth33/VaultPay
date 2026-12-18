@@ -4,6 +4,10 @@ import React, { useEffect, useState, useCallback } from "react";
 import { useAuthContext } from "@/components/AuthProvider";
 import { useParams, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import type {
+    AccountDetail,
+    AccountTransactionEntry,
+} from "@/hooks/useAccountDetail";
 
 export default function StatementPage() {
     const {
@@ -15,8 +19,8 @@ export default function StatementPage() {
     const params = useParams();
     const router = useRouter();
 
-    const [account, setAccount] = useState<any>(null);
-    const [entries, setEntries] = useState<any[]>([]);
+    const [account, setAccount] = useState<AccountDetail | null>(null);
+    const [entries, setEntries] = useState<AccountTransactionEntry[]>([]);
     const [isLoading, setIsLoading] = useState(true);
 
     const fetchFullHistory = useCallback(async () => {

@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import toast from "react-hot-toast";
@@ -240,7 +240,7 @@ export default function LoginPage() {
                                 "Please open your Authenticator app and enter the 6-digit code."
                             ) : (
                                 <>
-                                    We've sent a 6-digit verification code to{" "}
+                                    We&apos;ve sent a 6-digit verification code to{" "}
                                     <br />
                                     <span className="font-semibold text-gray-900 dark:text-gray-100">
                                         {identifier}

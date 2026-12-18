@@ -4,10 +4,17 @@ import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useAuthContext } from "@/components/AuthProvider";
 
+interface SupportStats {
+    totalTickets: number;
+    openTickets: number;
+    totalMessages: number;
+    avgResolutionHours: number;
+}
+
 export default function AdminMetricsPage() {
     const router = useRouter();
     const { apiFetch, user } = useAuthContext();
-    const [stats, setStats] = useState<any>(null);
+    const [stats, setStats] = useState<SupportStats | null>(null);
 
     useEffect(() => {
         const fetchStats = async () => {
