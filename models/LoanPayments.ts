@@ -86,7 +86,11 @@ const LoanPaymentSchema = new Schema<ILoanPayment>(
             required: true,
             min: [0, "Amount paid cannot be negative"],
             validate: {
-                validator: function (this: any, v: any) {
+                validator: function (
+                    this: ILoanPayment | mongoose.Query<unknown, ILoanPayment>,
+                    v: Types.Decimal128,
+                ) {
+                    if (!("currentStatus" in this)) return true;
                     if (this.currentStatus === "Pending") return true;
 
                     const paid = parseFloat(v.toString());
@@ -103,7 +107,7 @@ const LoanPaymentSchema = new Schema<ILoanPayment>(
 
                     return Math.abs(paid - total) < 0.01;
                 },
-                message: (props: any) =>
+                message: () =>
                     `Account Reconciliation Error: The amount paid must match the sum of its components (Principal/Interest).`,
             },
         },

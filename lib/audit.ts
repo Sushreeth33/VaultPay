@@ -43,8 +43,8 @@ export type AuditLogOptions = {
     description: string;
     currentStatus: "Success" | "Failure" | "Blocked" | "Flagged";
     payload?: {
-        previousState?: any;
-        newState?: any;
+        previousState?: unknown;
+        newState?: unknown;
         diff?: string[];
     };
     metadata?: {

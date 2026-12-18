@@ -127,7 +127,7 @@ UserSchema.pre("validate", async function () {
             return;
         }
 
-        this.customerId = undefined as any;
+        this.set("customerId", undefined);
     }
 
     const UserModel = this.constructor as mongoose.Model<IUser>;

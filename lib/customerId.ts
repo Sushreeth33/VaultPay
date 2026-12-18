@@ -20,7 +20,7 @@ export async function ensureUserHasValidCustomerId(userId: string) {
         ? normalizeCustomerId(user.customerId)
         : "";
     if (!CUSTOMER_ID_PATTERN.test(normalizedCustomerId)) {
-        user.customerId = undefined as any;
+        user.set("customerId", undefined);
         await user.save();
         return user;
     }

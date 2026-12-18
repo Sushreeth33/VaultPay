@@ -158,7 +158,7 @@ const KYCSchema = new Schema<IKYC>(
 
 KYCSchema.pre("save", async function () {
     if (!this.documentDetails) {
-        this.documentDetails = { issuedCountry: "India" } as any;
+        this.set("documentDetails", { issuedCountry: "India" });
     } else if (!this.documentDetails.issuedCountry) {
         this.documentDetails.issuedCountry = "India";
     }
