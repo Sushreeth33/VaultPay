@@ -57,7 +57,7 @@ export async function DELETE(req: NextRequest) {
             { message: "Session logged out" },
             { status: 200 },
         );
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error("DELETE Session Error:", error);
         return NextResponse.json(
             { error: "Internal Server Error" },

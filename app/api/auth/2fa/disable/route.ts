@@ -30,7 +30,7 @@ export async function POST(req: NextRequest) {
             { message: "2FA disabled successfully" },
             { status: 200 },
         );
-    } catch (err: any) {
+    } catch (err: unknown) {
         console.error("2FA Disable Error:", err);
         return NextResponse.json(
             { error: "Internal Server Error" },

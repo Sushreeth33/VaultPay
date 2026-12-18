@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from "next/server";
-import User from "@/models/User";
 import dbConnect from "@/lib/mongodb";
 import { verifyAuth } from "@/lib/auth";
 import { checkRateLimit } from "@/lib/rateLimit";
@@ -46,7 +45,7 @@ export async function GET(req: NextRequest) {
             });
 
         return NextResponse.json({ user, sessions }, { status: 200 });
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error("GET Profile Error:", error);
         return NextResponse.json(
             { error: "Internal Server Error" },
@@ -94,7 +93,7 @@ export async function PATCH(req: NextRequest) {
 
         if (address) {
             const primaryIndex = user.addresses.findIndex(
-                (a: any) => a.isPrimary,
+                (a: { isPrimary?: boolean }) => a.isPrimary,
             );
 
             if (primaryIndex >= 0) {
@@ -119,7 +118,7 @@ export async function PATCH(req: NextRequest) {
             { message: "Profile updated", user },
             { status: 200 },
         );
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error("PATCH Profile Error:", error);
         return NextResponse.json(
             { error: "Internal Server Error" },

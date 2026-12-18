@@ -49,7 +49,7 @@ export async function POST(req: NextRequest) {
             { secret: secret.base32, qrCodeUrl },
             { status: 200 },
         );
-    } catch (err: any) {
+    } catch (err: unknown) {
         console.error("2FA Setup Error:", err);
         return NextResponse.json(
             {

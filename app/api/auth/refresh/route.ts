@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import { cookies } from "next/headers";
 import dbConnect from "@/lib/mongodb";
 import Session from "@/models/Session";
-import User from "@/models/User";
 import jwt from "jsonwebtoken";
 import { getJwtAccessSecret, getJwtRefreshSecret } from "@/lib/auth";
 import {
@@ -22,10 +21,12 @@ export async function POST() {
             );
         }
 
-        let decoded: any;
+        let decoded: { userId: string };
         try {
-            decoded = jwt.verify(refreshToken, getJwtRefreshSecret());
-        } catch (err) {
+            decoded = jwt.verify(refreshToken, getJwtRefreshSecret()) as {
+                userId: string;
+            };
+        } catch {
             return NextResponse.json(
                 { message: "Invalid or expired refresh token." },
                 { status: 401 },
@@ -82,7 +83,7 @@ export async function POST() {
             },
             { status: 200 },
         );
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error("Refresh Error:", error);
         return NextResponse.json(
             { message: "Internal server error." },

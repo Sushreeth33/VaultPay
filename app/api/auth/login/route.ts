@@ -232,7 +232,7 @@ export async function POST(req: Request) {
             { message: "Invalid process type." },
             { status: 400 },
         );
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error("Login Error:", error);
         return NextResponse.json(
             { message: "Internal server error." },
