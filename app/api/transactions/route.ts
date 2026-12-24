@@ -206,10 +206,13 @@ export async function POST(req: Request) {
             },
             { status: 200 },
         );
-    } catch (error: any) {
+    } catch (error: unknown) {
         if (session.inTransaction()) {
             await session.abortTransaction();
         }
+
+        const errorMessage =
+            error instanceof Error ? error.message : "Unknown error";
 
         await createAuditLog({
             userId: decoded.userId,
@@ -218,19 +221,19 @@ export async function POST(req: Request) {
             category: "Financial",
             severity: "High",
             resource: "Transaction",
-            description: `Failed transaction: ${error.message}`,
+            description: `Failed transaction: ${errorMessage}`,
             currentStatus: "Failure",
             payload: {
-                previousState: { reason: error.message },
+                previousState: { reason: errorMessage },
             },
         });
 
-        console.error("Transaction Error:", error.message);
+        console.error("Transaction Error:", errorMessage);
 
         const userFriendlyMessage =
-            error.message.includes("Insufficient") ||
-            error.message.includes("account")
-                ? error.message
+            errorMessage.includes("Insufficient") ||
+            errorMessage.includes("account")
+                ? errorMessage
                 : "Transaction failed due to an internal error. Please try again.";
 
         return NextResponse.json(

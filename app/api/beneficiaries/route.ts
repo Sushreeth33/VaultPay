@@ -91,7 +91,7 @@ export async function POST(req: Request) {
             },
             { status: 201 },
         );
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error("Beneficiary Save Error:", error);
         return NextResponse.json(
             { message: "Failed to save recipient." },

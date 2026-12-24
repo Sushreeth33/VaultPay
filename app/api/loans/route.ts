@@ -71,7 +71,7 @@ export async function GET(req: Request) {
             Loan.countDocuments({ userId: decoded.userId }),
         ]);
 
-        const formattedLoans = loans.map((loan: any) => ({
+        const formattedLoans = loans.map((loan) => ({
             ...loan,
             principalAmount: loan.principalAmount
                 ? parseFloat(loan.principalAmount.toString())
@@ -101,7 +101,7 @@ export async function GET(req: Request) {
             },
             { status: 200 },
         );
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error("Loans Fetch Error:", error);
         return NextResponse.json(
             { message: "Internal Server Error" },
@@ -204,7 +204,7 @@ export async function POST(req: Request) {
             { success: true, loan: newLoan },
             { status: 201 },
         );
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error("Loan Creation Error:", error);
         return NextResponse.json(
             { message: "Failed to submit loan application." },

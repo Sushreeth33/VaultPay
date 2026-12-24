@@ -84,10 +84,6 @@ export async function POST(req: Request) {
             const startOfDay = new Date();
             startOfDay.setHours(0, 0, 0, 0);
 
-            const searchMetadata: any = { cardId: card._id };
-            if (isOnline) searchMetadata.isOnline = true;
-            if (isATM) searchMetadata.isATM = true;
-
             const todayTxns = await Transaction.find({
                 "metadata.cardId": card._id,
                 "metadata.isOnline": isOnline ? true : { $exists: true },
@@ -95,9 +91,12 @@ export async function POST(req: Request) {
                 currentStatus: "Completed",
             }).lean();
 
-            const filteredTxns = todayTxns.filter((t: any) => {
-                if (isOnline && t.metadata?.isOnline) return true;
-                if (isATM && t.metadata?.isATM) return true;
+            const filteredTxns = todayTxns.filter((t) => {
+                const metadata = t.metadata as
+                    | { isOnline?: boolean; isATM?: boolean }
+                    | undefined;
+                if (isOnline && metadata?.isOnline) return true;
+                if (isATM && metadata?.isATM) return true;
                 return false;
             });
 
@@ -250,13 +249,14 @@ export async function POST(req: Request) {
             { message: "Expense simulated successfully.", referenceId },
             { status: 200 },
         );
-    } catch (error: any) {
+    } catch (error: unknown) {
         if (session.inTransaction()) await session.abortTransaction();
-        console.error("Card Expense Error:", error.message);
-        return NextResponse.json(
-            { message: error.message || "Failed to process expense." },
-            { status: 400 },
-        );
+        const message =
+            error instanceof Error
+                ? error.message
+                : "Failed to process expense.";
+        console.error("Card Expense Error:", message);
+        return NextResponse.json({ message }, { status: 400 });
     } finally {
         session.endSession();
     }

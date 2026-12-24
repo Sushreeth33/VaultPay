@@ -44,7 +44,7 @@ export async function GET(
             .sort({ createdAt: -1 })
             .lean();
 
-        const transactions = ledgerEntries.map((entry: any) => {
+        const transactions = ledgerEntries.map((entry) => {
             const txn = cardTransactions.find(
                 (t) => t._id.toString() === entry.transactionId.toString(),
             );
@@ -57,8 +57,10 @@ export async function GET(
         });
 
         return NextResponse.json({ transactions }, { status: 200 });
-    } catch (error: any) {
-        console.error("Card Transactions GET Error:", error.message);
+    } catch (error: unknown) {
+        const message =
+            error instanceof Error ? error.message : "Unknown error";
+        console.error("Card Transactions GET Error:", message);
         return NextResponse.json(
             { message: "Internal server error." },
             { status: 500 },

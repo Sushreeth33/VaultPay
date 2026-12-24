@@ -71,7 +71,7 @@ export async function GET(req: Request) {
             },
             { status: 200 },
         );
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error("Accounts Fetch Error:", error);
         return NextResponse.json(
             { message: "Internal server error." },

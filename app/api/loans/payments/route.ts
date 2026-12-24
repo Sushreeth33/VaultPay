@@ -32,7 +32,7 @@ export async function GET(req: Request) {
             .sort({ dueDate: 1 })
             .lean();
 
-        const formattedPayments = payments.map((p: any) => ({
+        const formattedPayments = payments.map((p) => ({
             ...p,
             amountExpected: parseFloat(p.amountExpected.toString()),
             amountPaid: parseFloat(p.amountPaid.toString()),
@@ -42,7 +42,7 @@ export async function GET(req: Request) {
         }));
 
         return NextResponse.json({ payments: formattedPayments });
-    } catch (error) {
+    } catch {
         return NextResponse.json(
             { message: "Failed to fetch payments." },
             { status: 500 },
@@ -126,11 +126,10 @@ export async function POST(req: Request) {
             message: "EMI Billed Successfully.",
             payment: newPayment,
         });
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error("Billing Error:", error);
-        return NextResponse.json(
-            { message: error.message || "Billing failed." },
-            { status: 500 },
-        );
+        const message =
+            error instanceof Error ? error.message : "Billing failed.";
+        return NextResponse.json({ message }, { status: 500 });
     }
 }

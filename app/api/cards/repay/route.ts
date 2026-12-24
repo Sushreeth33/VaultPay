@@ -172,15 +172,14 @@ export async function POST(req: Request) {
             { message: "Repayment completed successfully.", referenceId },
             { status: 200 },
         );
-    } catch (error: any) {
+    } catch (error: unknown) {
         if (session.inTransaction()) {
             await session.abortTransaction();
         }
-        console.error("Card Repayment Error:", error.message);
-        return NextResponse.json(
-            { message: error.message || "Repayment failed." },
-            { status: 400 },
-        );
+        const message =
+            error instanceof Error ? error.message : "Repayment failed.";
+        console.error("Card Repayment Error:", message);
+        return NextResponse.json({ message }, { status: 400 });
     } finally {
         session.endSession();
     }

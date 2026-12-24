@@ -198,15 +198,14 @@ export async function POST(req: Request) {
             message: "Repayment Successful.",
             referenceId: transaction[0].referenceId,
         });
-    } catch (error: any) {
+    } catch (error: unknown) {
         if (session.inTransaction()) {
             await session.abortTransaction();
         }
-        console.error("Repayment Error:", error.message);
-        return NextResponse.json(
-            { message: error.message || "Repayment failed." },
-            { status: 400 },
-        );
+        const message =
+            error instanceof Error ? error.message : "Repayment failed.";
+        console.error("Repayment Error:", message);
+        return NextResponse.json({ message }, { status: 400 });
     } finally {
         session.endSession();
     }

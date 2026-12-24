@@ -46,7 +46,11 @@ export async function GET(
             );
         }
 
-        const filter: Record<string, any> = { accountId: account._id };
+        const filter: {
+            accountId: unknown;
+            entryType?: "Credit" | "Debit";
+            createdAt?: { $gte?: Date; $lte?: Date };
+        } = { accountId: account._id };
         if (entryType === "Credit" || entryType === "Debit") {
             filter.entryType = entryType;
         }
@@ -70,7 +74,7 @@ export async function GET(
             Ledger.countDocuments(filter),
         ]);
 
-        const formattedLedgers = ledgers.map((l: any) => ({
+        const formattedLedgers = ledgers.map((l) => ({
             ...l,
             amount: l.amount ? parseFloat(l.amount.toString()) : 0,
             balanceAfter: l.balanceAfter
@@ -98,7 +102,7 @@ export async function GET(
             },
             { status: 200 },
         );
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error("Ledger Fetch Error:", error);
         return NextResponse.json(
             { message: "Internal server error." },

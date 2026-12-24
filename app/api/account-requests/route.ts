@@ -140,7 +140,7 @@ export async function POST(req: NextRequest) {
             },
             { status: 201 },
         );
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error("KYC Submission Error:", error);
         return NextResponse.json(
             { message: "Internal server error" },
@@ -179,7 +179,7 @@ export async function PATCH(req: NextRequest) {
                 { status: 404 },
             );
 
-        const updates: any = {};
+        const updates: Record<string, string> = {};
         const createKycRecord = async ({
             documentType,
             fileUrl,
@@ -278,7 +278,7 @@ export async function PATCH(req: NextRequest) {
             message: "Documents re-submitted successfully.",
             updates,
         });
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error("KYC Remediation Error:", error);
         return NextResponse.json(
             { message: "Internal server error" },
@@ -324,7 +324,7 @@ export async function DELETE(req: NextRequest) {
         return NextResponse.json({
             message: "Account request withdrawn successfully",
         });
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error("Withdraw Request Error:", error);
         return NextResponse.json(
             { message: "Internal server error" },
