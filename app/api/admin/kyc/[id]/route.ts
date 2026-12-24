@@ -42,7 +42,7 @@ export async function GET(
         }
 
         return NextResponse.json(bundle, { status: 200 });
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error("Error fetching KYC:", error);
         return NextResponse.json(
             { message: "Internal server error" },
@@ -125,7 +125,7 @@ export async function PATCH(
         }
 
         if (!kycRecord.documentDetails) {
-            kycRecord.documentDetails = { issuedCountry: "India" } as any;
+            kycRecord.set("documentDetails", { issuedCountry: "India" });
         } else if (!kycRecord.documentDetails.issuedCountry) {
             kycRecord.documentDetails.issuedCountry = "India";
         }
@@ -150,8 +150,8 @@ export async function PATCH(
         }).sort({ createdAt: -1 });
 
         if (relatedAccountRequest) {
-            if (!Array.isArray((relatedAccountRequest as any).statusHistory)) {
-                (relatedAccountRequest as any).statusHistory = [];
+            if (!Array.isArray(relatedAccountRequest.get("statusHistory"))) {
+                relatedAccountRequest.set("statusHistory", []);
             }
 
             if (!relatedAccountRequest.metadata) {
@@ -244,11 +244,10 @@ export async function PATCH(
             },
             { status: 200 },
         );
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error("Error updating KYC:", error);
-        return NextResponse.json(
-            { message: error?.message || "Internal server error" },
-            { status: 500 },
-        );
+        const message =
+            error instanceof Error ? error.message : "Internal server error";
+        return NextResponse.json({ message }, { status: 500 });
     }
 }

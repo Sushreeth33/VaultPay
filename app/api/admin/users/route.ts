@@ -19,7 +19,7 @@ export async function GET(req: NextRequest) {
 
         await dbConnect();
 
-        let query: any = {};
+        let query: Record<string, unknown> = {};
 
         if (decoded.role === "Admin") {
             if (branchId) query.branchId = branchId;
@@ -74,7 +74,7 @@ export async function GET(req: NextRequest) {
             .lean();
 
         return NextResponse.json(users);
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error("Error fetching users:", error);
         return NextResponse.json(
             { message: "Internal server error" },

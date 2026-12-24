@@ -18,7 +18,7 @@ export async function GET(req: Request) {
 
         const url = new URL(req.url);
         const status = url.searchParams.get("status");
-        const query: any = {};
+        const query: { currentStatus?: string } = {};
 
         if (status && status !== "All") {
             query.currentStatus = status;

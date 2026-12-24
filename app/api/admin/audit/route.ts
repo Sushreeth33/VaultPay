@@ -36,7 +36,7 @@ export async function GET(req: Request) {
         const endDate = url.searchParams.get("endDate");
         const search = url.searchParams.get("search");
 
-        const query: any = {};
+        const query: Record<string, unknown> = {};
 
         if (category) query.category = category;
         if (severity) query.severity = severity;
@@ -45,13 +45,14 @@ export async function GET(req: Request) {
         if (userId) query.userId = userId;
 
         if (startDate || endDate) {
-            query.createdAt = {};
-            if (startDate) query.createdAt.$gte = new Date(startDate);
+            const createdAt: { $gte?: Date; $lte?: Date } = {};
+            if (startDate) createdAt.$gte = new Date(startDate);
             if (endDate) {
                 const end = new Date(endDate);
                 end.setHours(23, 59, 59, 999);
-                query.createdAt.$lte = end;
+                createdAt.$lte = end;
             }
+            query.createdAt = createdAt;
         }
 
         if (search) {
@@ -86,7 +87,7 @@ export async function GET(req: Request) {
             },
             { status: 200 },
         );
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error("Audit API Error:", error);
         return NextResponse.json(
             { message: "Internal server error." },

@@ -27,15 +27,15 @@ export async function GET() {
             .populate("userId", "firstName lastName email")
             .sort({ createdAt: -1 });
 
-        const formattedLoans = pendingLoans.map((loan: any) => ({
-            ...loan._doc,
+        const formattedLoans = pendingLoans.map((loan) => ({
+            ...loan.toObject(),
             principalAmount: parseFloat(loan.principalAmount.toString()),
             emiAmount: parseFloat(loan.emiAmount.toString()),
             interestRate: parseFloat(loan.interestRate.toString()),
         }));
 
         return NextResponse.json({ loans: formattedLoans }, { status: 200 });
-    } catch (error) {
+    } catch {
         return NextResponse.json(
             { error: "Failed to fetch loans" },
             { status: 500 },
@@ -165,15 +165,14 @@ export async function PATCH(req: Request) {
             success: true,
             message: `Loan ${dbStatus} successfully.`,
         });
-    } catch (error: any) {
+    } catch (error: unknown) {
         if (session.inTransaction()) {
             await session.abortTransaction();
         }
-        console.error("Loan Approval Error:", error.message);
-        return NextResponse.json(
-            { message: error.message || "Failed to process loan." },
-            { status: 400 },
-        );
+        const message =
+            error instanceof Error ? error.message : "Failed to process loan.";
+        console.error("Loan Approval Error:", message);
+        return NextResponse.json({ message }, { status: 400 });
     } finally {
         session.endSession();
     }

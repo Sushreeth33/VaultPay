@@ -98,8 +98,10 @@ export async function GET(request: Request) {
         ]);
 
         return NextResponse.json({ branches }, { status: 200 });
-    } catch (error: any) {
-        return NextResponse.json({ message: error.message }, { status: 500 });
+    } catch (error: unknown) {
+        const message =
+            error instanceof Error ? error.message : "Internal server error";
+        return NextResponse.json({ message }, { status: 500 });
     }
 }
 
@@ -153,16 +155,23 @@ export async function POST(request: Request) {
             { message: "Branch created successfully", branch: newBranch },
             { status: 201 },
         );
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error(error);
 
-        if (error.code === 11000) {
+        if (
+            typeof error === "object" &&
+            error !== null &&
+            "code" in error &&
+            (error as { code?: number }).code === 11000
+        ) {
             return NextResponse.json(
                 { message: "A branch with this code already exists." },
                 { status: 400 },
             );
         }
-        return NextResponse.json({ message: error.message }, { status: 500 });
+        const message =
+            error instanceof Error ? error.message : "Internal server error";
+        return NextResponse.json({ message }, { status: 500 });
     }
 }
 
@@ -217,7 +226,9 @@ export async function PATCH(request: Request) {
             },
             { status: 200 },
         );
-    } catch (error: any) {
-        return NextResponse.json({ message: error.message }, { status: 500 });
+    } catch (error: unknown) {
+        const message =
+            error instanceof Error ? error.message : "Internal server error";
+        return NextResponse.json({ message }, { status: 500 });
     }
 }

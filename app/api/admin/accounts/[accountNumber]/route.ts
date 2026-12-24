@@ -55,7 +55,7 @@ export async function GET(
             { account: formattedAccount },
             { status: 200 },
         );
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error("Admin fetch account error:", error);
         return NextResponse.json(
             { message: "Internal server error" },

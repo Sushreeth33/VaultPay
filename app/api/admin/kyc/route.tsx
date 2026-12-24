@@ -51,7 +51,7 @@ export async function GET(req: NextRequest) {
 
         const enrichedRecords = sortedRecords.map((doc) => {
             const hasBeenRejected = doc.statusHistory?.some(
-                (h: any) => h.state === "Rejected",
+                (h: { state?: string }) => h.state === "Rejected",
             );
             const isReuploaded =
                 (doc.currentStatus === "Pending" ||
@@ -64,7 +64,7 @@ export async function GET(req: NextRequest) {
         });
 
         return NextResponse.json(enrichedRecords, { status: 200 });
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error("Error fetching KYCs:", error);
         return NextResponse.json(
             { message: "Internal server error" },

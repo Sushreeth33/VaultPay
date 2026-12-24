@@ -76,7 +76,7 @@ export async function PATCH(
             message: "User updated successfully",
             user: targetUser,
         });
-    } catch (error: any) {
+    } catch (error: unknown) {
         console.error("Error updating user role:", error);
         return NextResponse.json(
             { message: "Internal server error" },

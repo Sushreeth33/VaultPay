@@ -139,20 +139,22 @@ export async function POST(req: Request) {
             },
             { status: 200 },
         );
-    } catch (error: any) {
+    } catch (error: unknown) {
         if (session.inTransaction()) {
             await session.abortTransaction();
         }
-        console.error("Admin Transaction Error:", error.message);
+        const errorMessage =
+            error instanceof Error ? error.message : "Unknown error";
+        console.error("Admin Transaction Error:", errorMessage);
 
         const isClientError =
-            error.message.includes("Account not found") ||
-            error.message.includes("Insufficient funds") ||
-            error.message.includes("Invalid action") ||
-            error.message.includes("Invalid transfer amount");
+            errorMessage.includes("Account not found") ||
+            errorMessage.includes("Insufficient funds") ||
+            errorMessage.includes("Invalid action") ||
+            errorMessage.includes("Invalid transfer amount");
 
         const userFriendlyMessage = isClientError
-            ? error.message
+            ? errorMessage
             : "Transaction failed due to an internal error. Please try again.";
 
         return NextResponse.json(
