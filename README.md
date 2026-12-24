@@ -10,9 +10,10 @@ A full-stack digital banking application built with **Next.js, TypeScript, Mongo
 [![React](https://img.shields.io/badge/React-19-149ECA?logo=react)](https://react.dev/)
 [![TypeScript](https://img.shields.io/badge/TypeScript-5-3178C6?logo=typescript)](https://www.typescriptlang.org/)
 [![MongoDB](https://img.shields.io/badge/MongoDB-Mongoose-47A248?logo=mongodb)](https://www.mongodb.com/)
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-Vercel-black?logo=vercel)](https://vault-pay-steel.vercel.app/)
 [![License](https://img.shields.io/badge/Status-Project%20Demo-blue)](#disclaimer)
 
-[Overview](#overview) • [Features](#features) • [Tech Stack](#tech-stack) • [Architecture](#architecture) • [Getting Started](#getting-started)
+[Live Demo](https://vault-pay-steel.vercel.app/) • [Overview](#overview) • [Features](#features) • [Tech Stack](#tech-stack) • [Architecture](#architecture) • [Getting Started](#getting-started)
 
 </div>
 
